@@ -1,9 +1,10 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 
 @Injectable()
 export class MailService {
+  private readonly logger = new Logger(MailService.name);
   private readonly resendClient: Resend;
 
   constructor(private readonly config: ConfigService) {
@@ -23,6 +24,7 @@ export class MailService {
     });
 
     if (error) {
+      this.logger.error('Failed to send password reset email', `${error.name}: ${error.message}`);
       throw new InternalServerErrorException('Failed to send password reset email');
     }
   }
