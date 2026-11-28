@@ -55,14 +55,9 @@ export class StreaksService implements OnApplicationBootstrap {
 
       for (const { userId } of users) {
         try {
-          await this.prismaService.$transaction(
-            async (tx) => {
-              await this.reconcileMissedDays(tx, userId, utcDay(new Date()));
-            },
-            {
-              isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-            },
-          );
+          await this.prismaService.runSerializableTransaction(async (tx) => {
+            await this.reconcileMissedDays(tx, userId, utcDay(new Date()));
+          });
         } catch (error) {
           this.logger.error(
             `Failed to reconcile streak for user ${userId}`,
