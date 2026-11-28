@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '../../generated/prisma/enums.js';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
+import { type CurrentUserDto } from '../dto/current-user.dto.js';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -17,7 +18,7 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const { user } = context.switchToHttp().getRequest();
+    const { user } = context.switchToHttp().getRequest<{ user?: CurrentUserDto }>();
     if (!user || !requiredRoles.includes(user.role)) {
       throw new ForbiddenException('Access denied');
     }
