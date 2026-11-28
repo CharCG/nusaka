@@ -9,7 +9,10 @@ export class ShopService {
 
   findItems() {
     return this.prismaService.shopItem.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        type: { not: ShopItemType.GEMS },
+      },
       orderBy: [{ type: 'asc' }, { sortOrder: 'asc' }],
       select: {
         id: true,
@@ -25,124 +28,138 @@ export class ShopService {
 
   async purchaseItem(userId: string, itemId: string, dto: PurchaseItemDto) {
     try {
-      return await this.prismaService.$transaction(
-        async (tx) => {
-          const existingPurchase = await tx.shopPurchase.findUnique({
-            where: {
-              userId_requestId: {
-                userId,
-                requestId: dto.requestId,
-              },
+      return await this.prismaService.runSerializableTransaction(async (tx) => {
+        const existingPurchase = await tx.shopPurchase.findUnique({
+          where: {
+            userId_requestId: {
+              userId,
+              requestId: dto.requestId,
             },
-          });
+          },
+        });
 
-          if (existingPurchase) {
-            return this.purchaseResponse(tx, existingPurchase, itemId);
-          }
+        if (existingPurchase) {
+          return this.existingPurchaseResponse(tx, existingPurchase, itemId);
+        }
 
-          const item = await tx.shopItem.findUnique({
-            where: { id: itemId },
-          });
+        const item = await tx.shopItem.findUnique({
+          where: { id: itemId },
+        });
 
-          if (!item || !item.isActive) {
-            throw new NotFoundException('Shop item not found');
-          }
+        if (!item || !item.isActive) {
+          throw new NotFoundException('Shop item not found');
+        }
 
-          if (item.type === ShopItemType.GEMS) {
-            throw new BadRequestException('Shop item not purchasable');
-          }
+        if (item.type === ShopItemType.GEMS) {
+          throw new BadRequestException('Shop item not purchasable');
+        }
 
-          const stats = await tx.userStats.findUnique({
+        const stats = await tx.userStats.findUnique({
+          where: { userId },
+          select: { gems: true },
+        });
+
+        if (!stats) {
+          throw new NotFoundException('User stats not found');
+        }
+
+        if (stats.gems < item.price) {
+          throw new BadRequestException('Insufficient gems');
+        }
+
+        let updatedStats: { energy: number; gems: number };
+        let updatedInventory: { streakFreeze: number };
+
+        if (item.type === ShopItemType.ENERGY) {
+          updatedStats = await tx.userStats.update({
             where: { userId },
-            select: { gems: true },
+            data: {
+              gems: { decrement: item.price },
+              energy: { increment: item.amount },
+            },
+            select: { energy: true, gems: true },
           });
 
-          if (!stats) {
-            throw new NotFoundException('User stats not found');
-          }
-
-          if (stats.gems < item.price) {
-            throw new BadRequestException('Insufficient gems');
-          }
-
-          await tx.userStats.update({
+          updatedInventory = await tx.userInventory.findUniqueOrThrow({
+            where: { userId },
+            select: { streakFreeze: true },
+          });
+        } else {
+          updatedStats = await tx.userStats.update({
             where: { userId },
             data: {
               gems: { decrement: item.price },
             },
+            select: { energy: true, gems: true },
           });
 
-          await this.grantItem(tx, userId, item.type, item.amount);
-
-          const purchase = await tx.shopPurchase.create({
+          updatedInventory = await tx.userInventory.update({
+            where: { userId },
             data: {
-              userId,
-              shopItemId: item.id,
-              requestId: dto.requestId,
-              type: item.type,
-              amount: item.amount,
-              price: item.price,
+              streakFreeze: { increment: item.amount },
             },
+            select: { streakFreeze: true },
           });
+        }
 
-          return this.purchaseResponse(tx, purchase, itemId);
-        },
-        {
-          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        },
-      );
+        const purchase = await tx.shopPurchase.create({
+          data: {
+            userId,
+            shopItemId: item.id,
+            requestId: dto.requestId,
+            type: item.type,
+            amount: item.amount,
+            price: item.price,
+          },
+        });
+
+        return {
+          purchaseId: purchase.id,
+          item: {
+            id: purchase.shopItemId,
+            type: purchase.type,
+            amount: purchase.amount,
+            price: purchase.price,
+          },
+          stats: updatedStats,
+          inventory: updatedInventory,
+        };
+      });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2034' || error.code === 'P2002')) {
-        throw new ConflictException('Request conflict');
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const existingPurchase = await this.prismaService.shopPurchase.findUnique({
+          where: {
+            userId_requestId: {
+              userId,
+              requestId: dto.requestId,
+            },
+          },
+        });
+
+        if (existingPurchase) {
+          return this.existingPurchaseResponse(this.prismaService, existingPurchase, itemId);
+        }
       }
 
       throw error;
     }
   }
 
-  private async grantItem(tx: Prisma.TransactionClient, userId: string, type: ShopItemType, amount: number) {
-    switch (type) {
-      case ShopItemType.ENERGY:
-        await tx.userStats.update({
-          where: { userId },
-          data: {
-            energy: { increment: amount },
-          },
-        });
-        return;
-      case ShopItemType.GEMS:
-        await tx.userStats.update({
-          where: { userId },
-          data: {
-            gems: { increment: amount },
-          },
-        });
-        return;
-      case ShopItemType.STREAK_FREEZE:
-        await tx.userInventory.update({
-          where: { userId },
-          data: {
-            streakFreeze: { increment: amount },
-          },
-        });
-        return;
-    }
-  }
-
-  private async purchaseResponse(tx: Prisma.TransactionClient, purchase: ShopPurchase, itemId: string) {
+  private async existingPurchaseResponse(tx: Prisma.TransactionClient, purchase: ShopPurchase, itemId: string) {
     if (purchase.shopItemId !== itemId) {
       throw new ConflictException('Request ID already used');
     }
 
-    const stats = await tx.userStats.findUniqueOrThrow({
-      where: { userId: purchase.userId },
-      select: { energy: true, gems: true },
-    });
-
-    const inventory = await tx.userInventory.findUniqueOrThrow({
-      where: { userId: purchase.userId },
-      select: { streakFreeze: true },
-    });
+    const [stats, inventory] = await Promise.all([
+      tx.userStats.findUniqueOrThrow({
+        where: { userId: purchase.userId },
+        select: { energy: true, gems: true },
+      }),
+      tx.userInventory.findUniqueOrThrow({
+        where: { userId: purchase.userId },
+        select: { streakFreeze: true },
+      }),
+    ]);
 
     return {
       purchaseId: purchase.id,
