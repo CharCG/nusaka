@@ -1,24 +1,20 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { STREAK_PROCESS_CRON } from './streaks.constants.js';
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { STREAK_PROCESS_BATCH_SIZE, STREAK_PROCESS_CRON } from './streaks.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { Cron } from '@nestjs/schedule';
 import { DAY_MS, utcDay } from '../../common/utils/day.util.js';
 
 @Injectable()
-export class StreaksService implements OnApplicationBootstrap {
+export class StreaksService {
   private readonly logger = new Logger(StreaksService.name);
 
   constructor(private readonly prismaService: PrismaService) {}
 
-  async onApplicationBootstrap() {
-    await this.processMissedDays();
-  }
-
   async recordStreakActivity(tx: Prisma.TransactionClient, userId: string, now: Date): Promise<void> {
     const today = utcDay(now);
 
-    const stats = await this.reconcileMissedDays(tx, userId, today);
+    const { stats } = await this.reconcileMissedDays(tx, userId, today);
 
     if (stats.lastStreakDate && stats.lastStreakDate.getTime() >= today.getTime()) {
       return;
@@ -36,6 +32,20 @@ export class StreaksService implements OnApplicationBootstrap {
     });
   }
 
+  async reconcileUserStreak(userId: string) {
+    const today = utcDay(new Date());
+
+    return this.prismaService.runSerializableTransaction(async (tx) => {
+      const { stats, streakFreeze } = await this.reconcileMissedDays(tx, userId, today);
+
+      return {
+        currentStreak: stats.currentStreak,
+        longestStreak: stats.longestStreak,
+        streakFreeze,
+      };
+    });
+  }
+
   @Cron(STREAK_PROCESS_CRON, {
     timeZone: 'UTC',
     waitForCompletion: true,
@@ -45,29 +55,41 @@ export class StreaksService implements OnApplicationBootstrap {
       const today = utcDay(new Date());
       const yesterday = new Date(today.getTime() - DAY_MS);
 
-      const users = await this.prismaService.userStats.findMany({
-        where: {
-          currentStreak: { gt: 0 },
-          lastStreakDate: { lt: yesterday },
-        },
-        select: { userId: true },
-      });
+      let lastUserId: string | undefined;
 
-      for (const { userId } of users) {
-        try {
-          await this.prismaService.$transaction(
-            async (tx) => {
+      while (true) {
+        const users = await this.prismaService.userStats.findMany({
+          where: {
+            currentStreak: { gt: 0 },
+            lastStreakDate: { lt: yesterday },
+            ...(lastUserId ? { userId: { gt: lastUserId } } : {}),
+          },
+          select: { userId: true },
+          orderBy: { userId: 'asc' },
+          take: STREAK_PROCESS_BATCH_SIZE,
+        });
+
+        if (users.length === 0) {
+          break;
+        }
+
+        for (const { userId } of users) {
+          try {
+            await this.prismaService.runSerializableTransaction(async (tx) => {
               await this.reconcileMissedDays(tx, userId, utcDay(new Date()));
-            },
-            {
-              isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-            },
-          );
-        } catch (error) {
-          this.logger.error(
-            `Failed to reconcile streak for user ${userId}`,
-            error instanceof Error ? (error.stack ?? error.message) : String(error),
-          );
+            });
+          } catch (error) {
+            this.logger.error(
+              `Failed to reconcile streak for user ${userId}`,
+              error instanceof Error ? (error.stack ?? error.message) : String(error),
+            );
+          }
+        }
+
+        lastUserId = users[users.length - 1].userId;
+
+        if (users.length < STREAK_PROCESS_BATCH_SIZE) {
+          break;
         }
       }
     } catch (error) {
@@ -89,13 +111,13 @@ export class StreaksService implements OnApplicationBootstrap {
     });
 
     if (!stats.lastStreakDate || stats.currentStreak === 0) {
-      return stats;
+      return { stats, streakFreeze: undefined };
     }
 
     const elapsedDays = Math.round((today.getTime() - stats.lastStreakDate.getTime()) / DAY_MS);
 
     if (elapsedDays <= 1) {
-      return stats;
+      return { stats, streakFreeze: undefined };
     }
 
     const missedDays = elapsedDays - 1;
@@ -106,6 +128,7 @@ export class StreaksService implements OnApplicationBootstrap {
     });
 
     const freezesUsed = Math.min(missedDays, inventory.streakFreeze);
+    const remainingFreezes = inventory.streakFreeze - freezesUsed;
 
     if (freezesUsed > 0) {
       await tx.userInventory.update({
@@ -118,17 +141,22 @@ export class StreaksService implements OnApplicationBootstrap {
 
     const streakPreserved = freezesUsed === missedDays;
 
-    return tx.userStats.update({
+    const updatedStats = await tx.userStats.update({
       where: { userId },
-      data: {
-        currentStreak: streakPreserved ? stats.currentStreak : 0,
-        lastStreakDate: new Date(today.getTime() - DAY_MS),
-      },
+      data: streakPreserved
+        ? {
+            lastStreakDate: new Date(today.getTime() - DAY_MS),
+          }
+        : {
+            currentStreak: 0,
+          },
       select: {
         currentStreak: true,
         longestStreak: true,
         lastStreakDate: true,
       },
     });
+
+    return { stats: updatedStats, streakFreeze: remainingFreezes };
   }
 }

@@ -1,11 +1,16 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StreaksService } from '../streaks/streaks.service.js';
+import { DAY_MS, utcDay } from '../../common/utils/day.util.js';
 import { Prisma } from '../../generated/prisma/client.js';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly streaksService: StreaksService,
+  ) {}
 
   async getProfile(userId: string) {
     const user = await this.prismaService.user.findUnique({
@@ -24,6 +29,7 @@ export class UsersService {
             gems: true,
             currentStreak: true,
             longestStreak: true,
+            lastStreakDate: true,
           },
         },
         inventory: true,
@@ -47,7 +53,35 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    return user;
+    const yesterday = new Date(utcDay(new Date()).getTime() - DAY_MS);
+
+    if (
+      user.stats &&
+      user.stats.currentStreak > 0 &&
+      user.stats.lastStreakDate &&
+      user.stats.lastStreakDate.getTime() < yesterday.getTime()
+    ) {
+      const reconciled = await this.streaksService.reconcileUserStreak(userId);
+      user.stats.currentStreak = reconciled.currentStreak;
+      user.stats.longestStreak = reconciled.longestStreak;
+
+      if (user.inventory && reconciled.streakFreeze !== undefined) {
+        user.inventory.streakFreeze = reconciled.streakFreeze;
+      }
+    }
+
+    return {
+      ...user,
+      stats: user.stats
+        ? {
+            xp: user.stats.xp,
+            energy: user.stats.energy,
+            gems: user.stats.gems,
+            currentStreak: user.stats.currentStreak,
+            longestStreak: user.stats.longestStreak,
+          }
+        : null,
+    };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
