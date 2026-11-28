@@ -1,7 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { PASSWORD_RESET_TOKEN_TTL_MS } from './auth.constants.js';
+import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  PASSWORD_RESET_COOLDOWN_MS,
+  PASSWORD_RESET_TOKEN_TTL_MS,
+  REFRESH_TOKEN_TTL_MS,
+} from './auth.constants.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { ConfigService } from '@nestjs/config';
@@ -15,6 +20,8 @@ import crypto from 'crypto';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly configService: ConfigService,
     private readonly prismaService: PrismaService,
@@ -47,6 +54,17 @@ export class AuthService {
 
     const passwordHash = await argon2.hash(dto.password);
 
+    await this.prismaService.achievement.createMany({
+      data: [
+        {
+          code: 'FIRST_STEP',
+          name: 'First Step',
+          description: 'Create your account',
+        },
+      ],
+      skipDuplicates: true,
+    });
+
     try {
       return await this.prismaService.user.create({
         data: {
@@ -63,14 +81,7 @@ export class AuthService {
           achievements: {
             create: {
               achievement: {
-                connectOrCreate: {
-                  where: { code: 'FIRST_STEP' },
-                  create: {
-                    code: 'FIRST_STEP',
-                    name: 'First Step',
-                    description: 'Create your account',
-                  },
-                },
+                connect: { code: 'FIRST_STEP' },
               },
             },
           },
@@ -98,6 +109,12 @@ export class AuthService {
 
     const user = await this.prismaService.user.findUnique({
       where: { email },
+      select: {
+        id: true,
+        passwordHash: true,
+        role: true,
+        tokenVersion: true,
+      },
     });
 
     if (!user) {
@@ -109,14 +126,97 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    const refreshToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = this.hashToken(refreshToken);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+    await this.prismaService.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      },
+    });
+
     const accessToken = await this.jwtService.signAsync({
       sub: user.id,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
 
     return {
       accessToken,
+      refreshToken,
     };
+  }
+
+  async refresh(dto: RefreshTokenDto) {
+    const tokenHash = this.hashToken(dto.refreshToken);
+    const now = new Date();
+
+    const storedToken = await this.prismaService.refreshToken.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        user: {
+          select: {
+            id: true,
+            role: true,
+            tokenVersion: true,
+          },
+        },
+      },
+    });
+
+    if (!storedToken || storedToken.expiresAt <= now) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const nextRefreshToken = crypto.randomBytes(32).toString('hex');
+    const nextTokenHash = this.hashToken(nextRefreshToken);
+    const nextExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+    await this.prismaService.$transaction(async (tx) => {
+      const consumed = await tx.refreshToken.deleteMany({
+        where: {
+          id: storedToken.id,
+          expiresAt: { gt: now },
+        },
+      });
+
+      if (consumed.count !== 1) {
+        throw new UnauthorizedException('Invalid or expired refresh token');
+      }
+
+      await tx.refreshToken.create({
+        data: {
+          userId: storedToken.userId,
+          tokenHash: nextTokenHash,
+          expiresAt: nextExpiresAt,
+        },
+      });
+    });
+
+    const accessToken = await this.jwtService.signAsync({
+      sub: storedToken.user.id,
+      role: storedToken.user.role,
+      tokenVersion: storedToken.user.tokenVersion,
+    });
+
+    return {
+      accessToken,
+      refreshToken: nextRefreshToken,
+    };
+  }
+
+  async logout(dto: RefreshTokenDto) {
+    const tokenHash = this.hashToken(dto.refreshToken);
+
+    await this.prismaService.refreshToken.deleteMany({
+      where: { tokenHash },
+    });
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -134,15 +234,26 @@ export class AuthService {
       return;
     }
 
+    const recentToken = await this.prismaService.passwordResetToken.findFirst({
+      where: {
+        userId: user.id,
+        createdAt: { gt: new Date(Date.now() - PASSWORD_RESET_COOLDOWN_MS) },
+      },
+      select: { id: true },
+    });
+
+    if (recentToken) {
+      return;
+    }
+
     const token = crypto.randomBytes(32).toString('hex');
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const tokenHash = this.hashToken(token);
     const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
 
     await this.prismaService.$transaction([
       this.prismaService.passwordResetToken.deleteMany({
         where: { userId: user.id },
       }),
-
       this.prismaService.passwordResetToken.create({
         data: {
           tokenHash,
@@ -153,18 +264,24 @@ export class AuthService {
     ]);
 
     const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
-    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    const resetUrl = new URL('/reset-password', frontendUrl);
+    resetUrl.searchParams.set('token', token);
 
-    await this.mailService.sendPasswordReset(user.email, resetUrl);
+    try {
+      await this.mailService.sendPasswordReset(user.email, resetUrl.toString());
+    } catch (error) {
+      this.logger.error(
+        `Failed to send password reset email for user ${user.id}`,
+        error instanceof Error ? (error.stack ?? error.message) : String(error),
+      );
+    }
   }
 
   async resetPassword(dto: ResetPasswordDto) {
-    const tokenHash = crypto.createHash('sha256').update(dto.token).digest('hex');
+    const tokenHash = this.hashToken(dto.token);
 
     const resetToken = await this.prismaService.passwordResetToken.findUnique({
-      where: {
-        tokenHash,
-      },
+      where: { tokenHash },
       select: {
         id: true,
         userId: true,
@@ -192,12 +309,23 @@ export class AuthService {
 
       await tx.user.update({
         where: { id: resetToken.userId },
-        data: { passwordHash },
+        data: {
+          passwordHash,
+          tokenVersion: { increment: 1 },
+        },
       });
 
       await tx.passwordResetToken.deleteMany({
         where: { userId: resetToken.userId },
       });
+
+      await tx.refreshToken.deleteMany({
+        where: { userId: resetToken.userId },
+      });
     });
+  }
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
   }
 }
