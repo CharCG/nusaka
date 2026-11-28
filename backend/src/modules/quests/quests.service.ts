@@ -62,24 +62,24 @@ export class QuestsService {
   }
 
   async claimQuest(userId: string, questId: string) {
-    return this.prismaService.$transaction(async (tx) => {
-      const quest = await tx.quest.findUnique({
-        where: { id: questId },
-        select: {
-          id: true,
-          period: true,
-          target: true,
-          rewardXp: true,
-          rewardGems: true,
-          rewardEnergy: true,
-          isActive: true,
-        },
-      });
+    const quest = await this.prismaService.quest.findUnique({
+      where: { id: questId },
+      select: {
+        id: true,
+        period: true,
+        target: true,
+        rewardXp: true,
+        rewardGems: true,
+        rewardEnergy: true,
+        isActive: true,
+      },
+    });
 
-      if (!quest || !quest.isActive) {
-        throw new NotFoundException('Quest not found');
-      }
+    if (!quest || !quest.isActive) {
+      throw new NotFoundException('Quest not found');
+    }
 
+    return this.prismaService.runSerializableTransaction(async (tx) => {
       const now = new Date();
       const { start: periodStart } = getQuestPeriod(quest.period, now);
 
@@ -106,6 +106,7 @@ export class QuestsService {
           userId,
           questId,
           periodStart,
+          progress: { gte: quest.target },
           claimedAt: null,
         },
         data: { claimedAt: now },
@@ -115,27 +116,35 @@ export class QuestsService {
         throw new ConflictException('Quest already claimed');
       }
 
-      const stats = await tx.userStats.update({
-        where: { userId },
-        data: {
-          xp: { increment: quest.rewardXp },
-          gems: { increment: quest.rewardGems },
-          energy: { increment: quest.rewardEnergy },
-        },
-        select: {
-          xp: true,
-          gems: true,
-          energy: true,
-        },
-      });
+      try {
+        const stats = await tx.userStats.update({
+          where: { userId },
+          data: {
+            xp: { increment: quest.rewardXp },
+            gems: { increment: quest.rewardGems },
+            energy: { increment: quest.rewardEnergy },
+          },
+          select: {
+            xp: true,
+            gems: true,
+            energy: true,
+          },
+        });
 
-      return {
-        questId,
-        rewardXp: quest.rewardXp,
-        rewardGems: quest.rewardGems,
-        rewardEnergy: quest.rewardEnergy,
-        stats,
-      };
+        return {
+          questId,
+          rewardXp: quest.rewardXp,
+          rewardGems: quest.rewardGems,
+          rewardEnergy: quest.rewardEnergy,
+          stats,
+        };
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+          throw new NotFoundException('User stats not found');
+        }
+
+        throw error;
+      }
     });
   }
 
