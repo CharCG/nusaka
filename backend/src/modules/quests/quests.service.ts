@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { getQuestPeriod } from './quests.util.js';
+import { QUEST_LIMIT_BY_PERIOD } from './quests.constants.js';
+import { getQuestPeriod, selectPeriodQuests } from './quests.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Prisma, type QuestMetric } from '../../generated/prisma/client.js';
+import { Prisma, QuestPeriod, type QuestMetric } from '../../generated/prisma/client.js';
 
 @Injectable()
 export class QuestsService {
@@ -9,53 +10,35 @@ export class QuestsService {
 
   async findQuests(userId: string) {
     const now = new Date();
+    const dailyPeriod = getQuestPeriod(QuestPeriod.DAILY, now);
+    const weeklyPeriod = getQuestPeriod(QuestPeriod.WEEKLY, now);
 
-    const quests = await this.prismaService.quest.findMany({
-      where: { isActive: true },
-      orderBy: [{ period: 'asc' }, { sortOrder: 'asc' }, { code: 'asc' }],
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        description: true,
-        period: true,
-        target: true,
-        rewardXp: true,
-        rewardGems: true,
-        rewardEnergy: true,
-      },
-    });
-
-    const periods = quests.map((quest) => getQuestPeriod(quest.period, now));
-
-    const userQuests = await this.prismaService.userQuest.findMany({
-      where: {
-        userId,
-        questId: { in: quests.map((quest) => quest.id) },
-        periodStart: { in: periods.map((period) => period.start) },
-      },
-      select: {
-        questId: true,
-        periodStart: true,
-        progress: true,
-        claimedAt: true,
-      },
-    });
-
-    const userQuestByKey = new Map(
-      userQuests.map((userQuest) => [`${userQuest.questId}:${userQuest.periodStart.getTime()}`, userQuest]),
+    const userQuests = await this.ensureAssignedQuests(
+      this.prismaService,
+      userId,
+      dailyPeriod.start,
+      weeklyPeriod.start,
     );
 
-    return quests.map((quest, index) => {
-      const period = periods[index];
-      const userQuest = userQuestByKey.get(`${quest.id}:${period.start.getTime()}`);
-      const progress = Math.min(userQuest?.progress ?? 0, quest.target);
+    return userQuests.map((userQuest) => {
+      const { quest } = userQuest;
+      const period = quest.period === QuestPeriod.DAILY ? dailyPeriod : weeklyPeriod;
+      const progress = Math.min(userQuest.progress, quest.target);
 
       return {
-        ...quest,
+        id: quest.id,
+        code: quest.code,
+        name: quest.name,
+        description: quest.description,
+        period: quest.period,
+        metric: quest.metric,
+        target: quest.target,
+        rewardXp: quest.rewardXp,
+        rewardGems: quest.rewardGems,
+        rewardEnergy: quest.rewardEnergy,
         progress,
         isCompleted: progress >= quest.target,
-        isClaimed: userQuest?.claimedAt != null,
+        isClaimed: userQuest.claimedAt != null,
         resetsAt: period.end,
       };
     });
@@ -71,11 +54,10 @@ export class QuestsService {
         rewardXp: true,
         rewardGems: true,
         rewardEnergy: true,
-        isActive: true,
       },
     });
 
-    if (!quest || !quest.isActive) {
+    if (!quest) {
       throw new NotFoundException('Quest not found');
     }
 
@@ -97,7 +79,11 @@ export class QuestsService {
         },
       });
 
-      if (!userQuest || userQuest.progress < quest.target) {
+      if (!userQuest) {
+        throw new NotFoundException('Quest not found');
+      }
+
+      if (userQuest.progress < quest.target) {
         throw new BadRequestException('Quest not completed');
       }
 
@@ -154,10 +140,83 @@ export class QuestsService {
     progress: Partial<Record<QuestMetric, number>>,
     now: Date,
   ) {
-    const quests = await tx.quest.findMany({
+    const hasPositiveProgress = Object.values(progress).some((amount) => amount != null && amount > 0);
+
+    if (!hasPositiveProgress) {
+      return;
+    }
+
+    const dailyStart = getQuestPeriod(QuestPeriod.DAILY, now).start;
+    const weeklyStart = getQuestPeriod(QuestPeriod.WEEKLY, now).start;
+
+    const assignedQuests = await this.ensureAssignedQuests(tx, userId, dailyStart, weeklyStart);
+
+    for (const userQuest of assignedQuests) {
+      const amount = progress[userQuest.quest.metric];
+
+      if (!amount || amount <= 0) {
+        continue;
+      }
+
+      await tx.userQuest.update({
+        where: { id: userQuest.id },
+        data: {
+          progress: { increment: amount },
+        },
+      });
+    }
+  }
+
+  private async ensureAssignedQuests(
+    db: Prisma.TransactionClient,
+    userId: string,
+    dailyStart: Date,
+    weeklyStart: Date,
+  ) {
+    const queryAssigned = () =>
+      db.userQuest.findMany({
+        where: {
+          userId,
+          OR: [
+            { periodStart: dailyStart, quest: { period: QuestPeriod.DAILY } },
+            { periodStart: weeklyStart, quest: { period: QuestPeriod.WEEKLY } },
+          ],
+        },
+        orderBy: [{ quest: { period: 'asc' } }, { quest: { sortOrder: 'asc' } }, { quest: { code: 'asc' } }],
+        select: {
+          id: true,
+          progress: true,
+          claimedAt: true,
+          quest: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              description: true,
+              period: true,
+              metric: true,
+              target: true,
+              rewardXp: true,
+              rewardGems: true,
+              rewardEnergy: true,
+            },
+          },
+        },
+      });
+
+    const existing = await queryAssigned();
+
+    const assignedPeriods = new Set(existing.map((item) => item.quest.period));
+    const missingPeriods = [QuestPeriod.DAILY, QuestPeriod.WEEKLY].filter((period) => !assignedPeriods.has(period));
+
+    if (missingPeriods.length === 0) {
+      return existing;
+    }
+
+    const activeQuests = await db.quest.findMany({
       where: {
         isActive: true,
-        metric: { in: Object.keys(progress) as QuestMetric[] },
+        period: { in: missingPeriods },
       },
       select: {
         id: true,
@@ -166,33 +225,31 @@ export class QuestsService {
       },
     });
 
-    for (const quest of quests) {
-      const amount = progress[quest.metric];
+    const rowsToCreate: Prisma.UserQuestCreateManyInput[] = [];
 
-      if (!amount) {
-        continue;
-      }
+    for (const period of missingPeriods) {
+      const pool = activeQuests.filter((quest) => quest.period === period);
+      const periodStart = period === QuestPeriod.DAILY ? dailyStart : weeklyStart;
+      const selected = selectPeriodQuests(pool, userId, period, periodStart, QUEST_LIMIT_BY_PERIOD[period]);
 
-      const { start: periodStart } = getQuestPeriod(quest.period, now);
-
-      await tx.userQuest.upsert({
-        where: {
-          userId_questId_periodStart: {
-            userId,
-            questId: quest.id,
-            periodStart,
-          },
-        },
-        create: {
+      for (const quest of selected) {
+        rowsToCreate.push({
           userId,
           questId: quest.id,
           periodStart,
-          progress: amount,
-        },
-        update: {
-          progress: { increment: amount },
-        },
-      });
+        });
+      }
     }
+
+    if (rowsToCreate.length === 0) {
+      return existing;
+    }
+
+    await db.userQuest.createMany({
+      data: rowsToCreate,
+      skipDuplicates: true,
+    });
+
+    return queryAssigned();
   }
 }
