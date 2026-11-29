@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { StreaksService } from '../../streaks/streaks.service.js';
 import { QuestsService } from '../../quests/quests.service.js';
 import { Paginated } from '../../../common/dto/paginated-response.dto.js';
-import { utcDay } from '../../../common/utils/day.util.js';
+import { toUtcDay } from '../../../common/utils/day.util.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 
 @Injectable()
@@ -16,7 +16,7 @@ export class StoriesService {
     private readonly questsService: QuestsService,
   ) {}
 
-  async findAll(userId: string, dto: FindStoriesQueryDto) {
+  async findAllStories(userId: string, dto: FindStoriesQueryDto) {
     const where: Prisma.StoryWhereInput = dto.languageCode ? { language: { code: dto.languageCode } } : {};
 
     const [stories, total] = await Promise.all([
@@ -240,11 +240,11 @@ export class StoriesService {
       }
 
       const now = new Date();
-      const today = utcDay(now);
+      const today = toUtcDay(now);
       const firstCompletion = progress.completedAt === null;
       const lastCompletedAt = progress.lastCompletedAt ?? progress.completedAt;
       const shouldRecordQuestCompletion =
-        lastCompletedAt === null || utcDay(lastCompletedAt).getTime() < today.getTime();
+        lastCompletedAt === null || toUtcDay(lastCompletedAt).getTime() < today.getTime();
 
       if (firstCompletion) {
         await tx.storyProgress.update({
@@ -276,7 +276,7 @@ export class StoriesService {
       await this.streaksService.recordStreakActivity(tx, userId, now);
 
       if (shouldRecordQuestCompletion) {
-        await this.questsService.recordProgress(
+        await this.questsService.recordQuestProgress(
           tx,
           userId,
           {

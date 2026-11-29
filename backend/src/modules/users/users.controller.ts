@@ -11,12 +11,12 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
-  getProfile(@CurrentUser() user: CurrentUserDto) {
-    return this.usersService.getProfile(user.id);
+  findUserProfile(@CurrentUser() user: CurrentUserDto) {
+    return this.usersService.findUserProfile(user.id);
   }
 
   @Patch('me')
-  updateProfile(@CurrentUser() user: CurrentUserDto, @Body() dto: UpdateProfileDto) {
-    return this.usersService.updateProfile(user.id, dto);
+  updateUserProfile(@CurrentUser() user: CurrentUserDto, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateUserProfile(user.id, dto);
   }
 }

@@ -7,7 +7,7 @@ import { Prisma, ShopItemType, type ShopPurchase } from '../../generated/prisma/
 export class ShopService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  findItems() {
+  findAllShopItems() {
     return this.prismaService.shopItem.findMany({
       where: {
         isActive: true,
@@ -26,7 +26,7 @@ export class ShopService {
     });
   }
 
-  async purchaseItem(userId: string, itemId: string, dto: PurchaseItemDto) {
+  async purchaseShopItem(userId: string, itemId: string, dto: PurchaseItemDto) {
     try {
       return await this.prismaService.runSerializableTransaction(async (tx) => {
         const existingPurchase = await tx.shopPurchase.findUnique({
@@ -39,7 +39,7 @@ export class ShopService {
         });
 
         if (existingPurchase) {
-          return this.existingPurchaseResponse(tx, existingPurchase, itemId);
+          return this.buildExistingPurchaseResponse(tx, existingPurchase, itemId);
         }
 
         const item = await tx.shopItem.findUnique({
@@ -137,7 +137,7 @@ export class ShopService {
         });
 
         if (existingPurchase) {
-          return this.existingPurchaseResponse(this.prismaService, existingPurchase, itemId);
+          return this.buildExistingPurchaseResponse(this.prismaService, existingPurchase, itemId);
         }
       }
 
@@ -145,7 +145,7 @@ export class ShopService {
     }
   }
 
-  private async existingPurchaseResponse(tx: Prisma.TransactionClient, purchase: ShopPurchase, itemId: string) {
+  private async buildExistingPurchaseResponse(tx: Prisma.TransactionClient, purchase: ShopPurchase, itemId: string) {
     if (purchase.shopItemId !== itemId) {
       throw new ConflictException('Request ID already used');
     }

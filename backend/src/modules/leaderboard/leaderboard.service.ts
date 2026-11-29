@@ -41,7 +41,7 @@ export class LeaderboardService {
     return new Paginated(items, total, dto.page, dto.limit);
   }
 
-  async findMyRank(userId: string) {
+  async findUserRank(userId: string) {
     const stats = await this.prismaService.userStats.findUnique({
       where: { userId },
       select: {
