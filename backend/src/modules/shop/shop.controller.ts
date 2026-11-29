@@ -11,17 +11,17 @@ export class ShopController {
   constructor(private readonly shopService: ShopService) {}
 
   @Get('items')
-  findItems() {
-    return this.shopService.findItems();
+  findAllShopItems() {
+    return this.shopService.findAllShopItems();
   }
 
   @Post('items/:itemId/purchase')
   @HttpCode(HttpStatus.OK)
-  purchaseItem(
+  purchaseShopItem(
     @CurrentUser() user: CurrentUserDto,
     @Param('itemId', ParseUUIDPipe) itemId: string,
     @Body() dto: PurchaseItemDto,
   ) {
-    return this.shopService.purchaseItem(user.id, itemId, dto);
+    return this.shopService.purchaseShopItem(user.id, itemId, dto);
   }
 }
