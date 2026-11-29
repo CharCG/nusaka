@@ -111,6 +111,7 @@ model UserStats {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([currentStreak, lastStreakDate])
+  @@index([xp(sort: Desc), userId])
 }
 
 model UserInventory {

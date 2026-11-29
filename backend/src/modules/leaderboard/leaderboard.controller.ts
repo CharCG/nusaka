@@ -1,6 +1,8 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { LeaderboardService } from './leaderboard.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { CurrentUserDto } from '../../common/dto/current-user.dto.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 
 @Controller('leaderboard')
@@ -11,5 +13,10 @@ export class LeaderboardController {
   @Get()
   findLeaderboard(@Query() dto: PaginationQueryDto) {
     return this.leaderboardService.findLeaderboard(dto);
+  }
+
+  @Get('me')
+  findMyRank(@CurrentUser() user: CurrentUserDto) {
+    return this.leaderboardService.findMyRank(user.id);
   }
 }
