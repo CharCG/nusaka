@@ -10,8 +10,8 @@ export class QuestsController {
   constructor(private readonly questsService: QuestsService) {}
 
   @Get()
-  findQuests(@CurrentUser() user: CurrentUserDto) {
-    return this.questsService.findQuests(user.id);
+  findAllQuests(@CurrentUser() user: CurrentUserDto) {
+    return this.questsService.findAllQuests(user.id);
   }
 
   @Post(':questId/claim')

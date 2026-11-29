@@ -276,7 +276,7 @@ export class StoriesService {
       await this.streaksService.recordStreakActivity(tx, userId, now);
 
       if (shouldRecordQuestCompletion) {
-        await this.questsService.recordProgress(
+        await this.questsService.recordQuestProgress(
           tx,
           userId,
           {

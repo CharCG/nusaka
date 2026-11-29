@@ -281,7 +281,7 @@ export class LessonsService {
       const gemsReward = firstCompletion ? LESSON_COMPLETION_GEMS : 0;
 
       if (status === LessonAttemptStatus.COMPLETED) {
-        await this.questsService.recordProgress(
+        await this.questsService.recordQuestProgress(
           tx,
           userId,
           {

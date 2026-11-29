@@ -8,7 +8,7 @@ import { Prisma, QuestPeriod, type QuestMetric } from '../../generated/prisma/cl
 export class QuestsService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async findQuests(userId: string) {
+  async findAllQuests(userId: string) {
     const now = new Date();
     const dailyPeriod = getQuestPeriod(QuestPeriod.DAILY, now);
     const weeklyPeriod = getQuestPeriod(QuestPeriod.WEEKLY, now);
@@ -134,7 +134,7 @@ export class QuestsService {
     });
   }
 
-  async recordProgress(
+  async recordQuestProgress(
     tx: Prisma.TransactionClient,
     userId: string,
     progress: Partial<Record<QuestMetric, number>>,
@@ -173,7 +173,7 @@ export class QuestsService {
     dailyStart: Date,
     weeklyStart: Date,
   ) {
-    const queryAssigned = () =>
+    const findAssignedQuests = () =>
       db.userQuest.findMany({
         where: {
           userId,
@@ -204,7 +204,7 @@ export class QuestsService {
         },
       });
 
-    const existing = await queryAssigned();
+    const existing = await findAssignedQuests();
 
     const assignedPeriods = new Set(existing.map((item) => item.quest.period));
     const missingPeriods = [QuestPeriod.DAILY, QuestPeriod.WEEKLY].filter((period) => !assignedPeriods.has(period));
@@ -250,6 +250,6 @@ export class QuestsService {
       skipDuplicates: true,
     });
 
-    return queryAssigned();
+    return findAssignedQuests();
   }
 }
