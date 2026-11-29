@@ -117,7 +117,7 @@ export class LessonsService {
         });
 
         if (existingAttempt) {
-          return this.existingAttemptResponse(tx, existingAttempt, lessonResponse);
+          return this.buildExistingAttemptResponse(tx, existingAttempt, lessonResponse);
         }
 
         const stats = await tx.userStats.findUnique({
@@ -204,7 +204,7 @@ export class LessonsService {
         });
 
         if (existingAttempt) {
-          return this.existingAttemptResponse(this.prismaService, existingAttempt, lessonResponse);
+          return this.buildExistingAttemptResponse(this.prismaService, existingAttempt, lessonResponse);
         }
       }
 
@@ -345,7 +345,7 @@ export class LessonsService {
     });
   }
 
-  private async existingAttemptResponse(
+  private async buildExistingAttemptResponse(
     tx: Prisma.TransactionClient,
     lessonAttempt: LessonAttempt,
     lesson: {
