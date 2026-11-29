@@ -12,7 +12,7 @@ export class UsersService {
     private readonly streaksService: StreaksService,
   ) {}
 
-  async getProfile(userId: string) {
+  async findUserProfile(userId: string) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
       select: {
@@ -84,7 +84,7 @@ export class UsersService {
     };
   }
 
-  async updateProfile(userId: string, dto: UpdateProfileDto) {
+  async updateUserProfile(userId: string, dto: UpdateProfileDto) {
     try {
       await this.prismaService.user.update({
         where: { id: userId },
@@ -108,6 +108,6 @@ export class UsersService {
       throw error;
     }
 
-    return this.getProfile(userId);
+    return this.findUserProfile(userId);
   }
 }
