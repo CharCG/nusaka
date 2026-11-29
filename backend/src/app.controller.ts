@@ -3,7 +3,7 @@ import { Controller, Get } from '@nestjs/common';
 @Controller()
 export class AppController {
   @Get('health')
-  health() {
+  checkHealth() {
     return {
       status: 'ok',
       timestamp: new Date().toISOString(),
