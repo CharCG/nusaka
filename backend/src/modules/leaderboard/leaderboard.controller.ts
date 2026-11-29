@@ -16,7 +16,7 @@ export class LeaderboardController {
   }
 
   @Get('me')
-  findMyRank(@CurrentUser() user: CurrentUserDto) {
-    return this.leaderboardService.findMyRank(user.id);
+  findUserRank(@CurrentUser() user: CurrentUserDto) {
+    return this.leaderboardService.findUserRank(user.id);
   }
 }
