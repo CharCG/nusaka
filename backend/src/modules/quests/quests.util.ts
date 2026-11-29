@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 import { QuestPeriod, type QuestMetric } from '../../generated/prisma/client.js';
-import { DAY_MS, WEEK_MS, utcDay, utcWeek } from '../../common/utils/day.util.js';
+import { DAY_MS, WEEK_MS, toUtcDay, toUtcWeek } from '../../common/utils/day.util.js';
 
 export function getQuestPeriod(period: QuestPeriod, now: Date) {
   if (period === QuestPeriod.DAILY) {
-    const start = utcDay(now);
+    const start = toUtcDay(now);
 
     return {
       start,
@@ -12,7 +12,7 @@ export function getQuestPeriod(period: QuestPeriod, now: Date) {
     };
   }
 
-  const start = utcWeek(now);
+  const start = toUtcWeek(now);
 
   return {
     start,

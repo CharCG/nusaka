@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { STREAK_PROCESS_BATCH_SIZE, STREAK_PROCESS_CRON } from './streaks.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { DAY_MS, utcDay } from '../../common/utils/day.util.js';
+import { DAY_MS, toUtcDay } from '../../common/utils/day.util.js';
 
 @Injectable()
 export class StreaksService {
@@ -12,7 +12,7 @@ export class StreaksService {
   constructor(private readonly prismaService: PrismaService) {}
 
   async recordStreakActivity(tx: Prisma.TransactionClient, userId: string, now: Date): Promise<void> {
-    const today = utcDay(now);
+    const today = toUtcDay(now);
 
     const { stats } = await this.reconcileMissedDays(tx, userId, today);
 
@@ -33,7 +33,7 @@ export class StreaksService {
   }
 
   async reconcileUserStreak(userId: string) {
-    const today = utcDay(new Date());
+    const today = toUtcDay(new Date());
 
     return this.prismaService.runSerializableTransaction(async (tx) => {
       const { stats, streakFreeze } = await this.reconcileMissedDays(tx, userId, today);
@@ -52,7 +52,7 @@ export class StreaksService {
   })
   async processMissedDays() {
     try {
-      const today = utcDay(new Date());
+      const today = toUtcDay(new Date());
       const yesterday = new Date(today.getTime() - DAY_MS);
 
       let lastUserId: string | undefined;
@@ -76,7 +76,7 @@ export class StreaksService {
         for (const { userId } of users) {
           try {
             await this.prismaService.runSerializableTransaction(async (tx) => {
-              await this.reconcileMissedDays(tx, userId, utcDay(new Date()));
+              await this.reconcileMissedDays(tx, userId, toUtcDay(new Date()));
             });
           } catch (error) {
             this.logger.error(

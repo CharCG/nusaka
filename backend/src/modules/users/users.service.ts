@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StreaksService } from '../streaks/streaks.service.js';
-import { DAY_MS, utcDay } from '../../common/utils/day.util.js';
+import { DAY_MS, toUtcDay } from '../../common/utils/day.util.js';
 import { Prisma } from '../../generated/prisma/client.js';
 
 @Injectable()
@@ -53,7 +53,7 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    const yesterday = new Date(utcDay(new Date()).getTime() - DAY_MS);
+    const yesterday = new Date(toUtcDay(new Date()).getTime() - DAY_MS);
 
     if (
       user.stats &&
