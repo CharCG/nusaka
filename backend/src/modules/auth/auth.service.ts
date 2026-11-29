@@ -150,7 +150,7 @@ export class AuthService {
     };
   }
 
-  async refresh(dto: RefreshTokenDto) {
+  async refreshTokens(dto: RefreshTokenDto) {
     const tokenHash = this.hashToken(dto.refreshToken);
     const now = new Date();
 
@@ -219,7 +219,7 @@ export class AuthService {
     });
   }
 
-  async forgotPassword(dto: ForgotPasswordDto) {
+  async requestPasswordReset(dto: ForgotPasswordDto) {
     const email = dto.email.trim().toLowerCase();
 
     const user = await this.prismaService.user.findUnique({
