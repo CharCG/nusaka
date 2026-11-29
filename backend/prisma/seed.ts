@@ -361,6 +361,195 @@ async function seedShopItems() {
   }
 }
 
+async function seedQuests() {
+  const quests = [
+    {
+      code: 'DAILY_LESSONS_1',
+      name: 'Complete 1 lesson',
+      period: 'DAILY' as const,
+      metric: 'LESSONS_COMPLETED' as const,
+      target: 1,
+      rewardXp: 10,
+      rewardGems: 5,
+      rewardEnergy: 0,
+      sortOrder: 1,
+    },
+    {
+      code: 'DAILY_LESSONS_2',
+      name: 'Complete 2 lessons',
+      period: 'DAILY' as const,
+      metric: 'LESSONS_COMPLETED' as const,
+      target: 2,
+      rewardXp: 15,
+      rewardGems: 5,
+      rewardEnergy: 0,
+      sortOrder: 2,
+    },
+    {
+      code: 'DAILY_LESSONS_3',
+      name: 'Complete 3 lessons',
+      period: 'DAILY' as const,
+      metric: 'LESSONS_COMPLETED' as const,
+      target: 3,
+      rewardXp: 20,
+      rewardGems: 10,
+      rewardEnergy: 0,
+      sortOrder: 3,
+    },
+    {
+      code: 'DAILY_PERFECT_1',
+      name: 'Complete 1 perfect lesson',
+      period: 'DAILY' as const,
+      metric: 'PERFECT_LESSONS_COMPLETED' as const,
+      target: 1,
+      rewardXp: 15,
+      rewardGems: 5,
+      rewardEnergy: 0,
+      sortOrder: 4,
+    },
+    {
+      code: 'DAILY_PERFECT_2',
+      name: 'Complete 2 perfect lessons',
+      period: 'DAILY' as const,
+      metric: 'PERFECT_LESSONS_COMPLETED' as const,
+      target: 2,
+      rewardXp: 25,
+      rewardGems: 10,
+      rewardEnergy: 0,
+      sortOrder: 5,
+    },
+    {
+      code: 'DAILY_STORIES_1',
+      name: 'Complete 1 story',
+      period: 'DAILY' as const,
+      metric: 'STORIES_COMPLETED' as const,
+      target: 1,
+      rewardXp: 10,
+      rewardGems: 5,
+      rewardEnergy: 0,
+      sortOrder: 6,
+    },
+    {
+      code: 'DAILY_XP_20',
+      name: 'Earn 20 XP',
+      period: 'DAILY' as const,
+      metric: 'XP_EARNED' as const,
+      target: 20,
+      rewardXp: 10,
+      rewardGems: 5,
+      rewardEnergy: 0,
+      sortOrder: 7,
+    },
+    {
+      code: 'DAILY_XP_50',
+      name: 'Earn 50 XP',
+      period: 'DAILY' as const,
+      metric: 'XP_EARNED' as const,
+      target: 50,
+      rewardXp: 20,
+      rewardGems: 10,
+      rewardEnergy: 1,
+      sortOrder: 8,
+    },
+    {
+      code: 'WEEKLY_LESSONS_5',
+      name: 'Complete 5 lessons',
+      period: 'WEEKLY' as const,
+      metric: 'LESSONS_COMPLETED' as const,
+      target: 5,
+      rewardXp: 30,
+      rewardGems: 15,
+      rewardEnergy: 0,
+      sortOrder: 1,
+    },
+    {
+      code: 'WEEKLY_LESSONS_10',
+      name: 'Complete 10 lessons',
+      period: 'WEEKLY' as const,
+      metric: 'LESSONS_COMPLETED' as const,
+      target: 10,
+      rewardXp: 50,
+      rewardGems: 25,
+      rewardEnergy: 2,
+      sortOrder: 2,
+    },
+    {
+      code: 'WEEKLY_PERFECT_3',
+      name: 'Complete 3 perfect lessons',
+      period: 'WEEKLY' as const,
+      metric: 'PERFECT_LESSONS_COMPLETED' as const,
+      target: 3,
+      rewardXp: 40,
+      rewardGems: 20,
+      rewardEnergy: 0,
+      sortOrder: 3,
+    },
+    {
+      code: 'WEEKLY_PERFECT_5',
+      name: 'Complete 5 perfect lessons',
+      period: 'WEEKLY' as const,
+      metric: 'PERFECT_LESSONS_COMPLETED' as const,
+      target: 5,
+      rewardXp: 60,
+      rewardGems: 30,
+      rewardEnergy: 2,
+      sortOrder: 4,
+    },
+    {
+      code: 'WEEKLY_STORIES_2',
+      name: 'Complete 2 stories',
+      period: 'WEEKLY' as const,
+      metric: 'STORIES_COMPLETED' as const,
+      target: 2,
+      rewardXp: 30,
+      rewardGems: 15,
+      rewardEnergy: 0,
+      sortOrder: 5,
+    },
+    {
+      code: 'WEEKLY_STORIES_4',
+      name: 'Complete 4 stories',
+      period: 'WEEKLY' as const,
+      metric: 'STORIES_COMPLETED' as const,
+      target: 4,
+      rewardXp: 50,
+      rewardGems: 25,
+      rewardEnergy: 1,
+      sortOrder: 6,
+    },
+    {
+      code: 'WEEKLY_XP_100',
+      name: 'Earn 100 XP',
+      period: 'WEEKLY' as const,
+      metric: 'XP_EARNED' as const,
+      target: 100,
+      rewardXp: 35,
+      rewardGems: 15,
+      rewardEnergy: 0,
+      sortOrder: 7,
+    },
+    {
+      code: 'WEEKLY_XP_250',
+      name: 'Earn 250 XP',
+      period: 'WEEKLY' as const,
+      metric: 'XP_EARNED' as const,
+      target: 250,
+      rewardXp: 60,
+      rewardGems: 30,
+      rewardEnergy: 2,
+      sortOrder: 8,
+    },
+  ];
+
+  for (const quest of quests) {
+    await prisma.quest.upsert({
+      where: { code: quest.code },
+      update: quest,
+      create: quest,
+    });
+  }
+}
+
 async function main() {
   try {
     await seedAchievements();
@@ -368,6 +557,7 @@ async function main() {
     await seedLessons();
     await seedStories();
     await seedShopItems();
+    await seedQuests();
   } finally {
     await prisma.$disconnect();
   }
