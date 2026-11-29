@@ -11,8 +11,8 @@ export class StoriesController {
   constructor(private readonly storiesService: StoriesService) {}
 
   @Get()
-  findAll(@CurrentUser() user: CurrentUserDto, @Query() dto: FindStoriesQueryDto) {
-    return this.storiesService.findAll(user.id, dto);
+  findAllStories(@CurrentUser() user: CurrentUserDto, @Query() dto: FindStoriesQueryDto) {
+    return this.storiesService.findAllStories(user.id, dto);
   }
 
   @Get(':storyId/pages')

@@ -16,7 +16,7 @@ export class StoriesService {
     private readonly questsService: QuestsService,
   ) {}
 
-  async findAll(userId: string, dto: FindStoriesQueryDto) {
+  async findAllStories(userId: string, dto: FindStoriesQueryDto) {
     const where: Prisma.StoryWhereInput = dto.languageCode ? { language: { code: dto.languageCode } } : {};
 
     const [stories, total] = await Promise.all([
