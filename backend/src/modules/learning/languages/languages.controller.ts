@@ -10,12 +10,12 @@ export class LanguagesController {
   constructor(private readonly languagesService: LanguagesService) {}
 
   @Get()
-  findAll() {
-    return this.languagesService.findAll();
+  findAllLanguages() {
+    return this.languagesService.findAllLanguages();
   }
 
   @Get(':languageCode/path')
-  findPath(@CurrentUser() user: CurrentUserDto, @Param('languageCode') languageCode: string) {
-    return this.languagesService.findPath(user.id, languageCode);
+  findLanguagePath(@CurrentUser() user: CurrentUserDto, @Param('languageCode') languageCode: string) {
+    return this.languagesService.findLanguagePath(user.id, languageCode);
   }
 }

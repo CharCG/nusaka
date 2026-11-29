@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 export class LanguagesService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  findAll() {
+  findAllLanguages() {
     return this.prismaService.language.findMany({
       select: {
         id: true,
@@ -16,7 +16,7 @@ export class LanguagesService {
     });
   }
 
-  async findPath(userId: string, languageCode: string) {
+  async findLanguagePath(userId: string, languageCode: string) {
     const language = await this.prismaService.language.findUnique({
       where: { code: languageCode },
       select: {
