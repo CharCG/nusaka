@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { Paginated } from '../../common/dto/paginated-response.dto.js';
@@ -7,6 +7,7 @@ import { Paginated } from '../../common/dto/paginated-response.dto.js';
 export class LeaderboardService {
   constructor(private readonly prismaService: PrismaService) {}
 
+  // shortcut: indexed Postgres query; add Redis ZSET or short cache if leaderboard read QPS saturates DB
   async findLeaderboard(dto: PaginationQueryDto) {
     const [entries, total] = await Promise.all([
       this.prismaService.userStats.findMany({
@@ -21,7 +22,7 @@ export class LeaderboardService {
             },
           },
         },
-        orderBy: [{ xp: 'desc' }, { user: { username: 'asc' } }],
+        orderBy: [{ xp: 'desc' }, { userId: 'asc' }],
         skip: dto.skip,
         take: dto.limit,
       }),
@@ -38,5 +39,41 @@ export class LeaderboardService {
     }));
 
     return new Paginated(items, total, dto.page, dto.limit);
+  }
+
+  async findMyRank(userId: string) {
+    const stats = await this.prismaService.userStats.findUnique({
+      where: { userId },
+      select: {
+        userId: true,
+        xp: true,
+        currentStreak: true,
+        user: {
+          select: {
+            username: true,
+            nickname: true,
+          },
+        },
+      },
+    });
+
+    if (!stats) {
+      throw new NotFoundException('User stats not found');
+    }
+
+    const higherRankedCount = await this.prismaService.userStats.count({
+      where: {
+        OR: [{ xp: { gt: stats.xp } }, { xp: stats.xp, userId: { lt: userId } }],
+      },
+    });
+
+    return {
+      rank: higherRankedCount + 1,
+      userId: stats.userId,
+      username: stats.user.username,
+      nickname: stats.user.nickname,
+      xp: stats.xp,
+      currentStreak: stats.currentStreak,
+    };
   }
 }
