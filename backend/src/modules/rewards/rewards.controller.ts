@@ -10,8 +10,8 @@ export class RewardsController {
   constructor(private readonly rewardsService: RewardsService) {}
 
   @Get('daily')
-  getDailyRewardStatus(@CurrentUser() user: CurrentUserDto) {
-    return this.rewardsService.getDailyRewardStatus(user.id);
+  findDailyRewardStatus(@CurrentUser() user: CurrentUserDto) {
+    return this.rewardsService.findDailyRewardStatus(user.id);
   }
 
   @Post('daily/claim')

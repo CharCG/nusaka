@@ -8,7 +8,7 @@ import { DAY_MS, toUtcDay } from '../../common/utils/day.util.js';
 export class RewardsService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async getDailyRewardStatus(userId: string) {
+  async findDailyRewardStatus(userId: string) {
     const stats = await this.prismaService.userStats.findUnique({
       where: { userId },
       select: { lastDailyRewardDate: true },
