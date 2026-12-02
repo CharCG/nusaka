@@ -10,7 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.nusaka.app.domain.model.NoConnectionException
 import com.nusaka.app.domain.model.StoryCompletion
 import com.nusaka.app.domain.model.StoryContent
-import com.nusaka.app.domain.repository.StoryNarrator
+import com.nusaka.app.domain.repository.SpeechPlayer
 import com.nusaka.app.domain.repository.StoryRepository
 import com.nusaka.app.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +21,7 @@ import javax.inject.Inject
 class StoryReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: StoryRepository,
-    private val narrator: StoryNarrator,
+    private val speech: SpeechPlayer,
 ) : ViewModel() {
     private val storyId: String = checkNotNull(savedStateHandle["storyId"])
     private val pageArg: Int = savedStateHandle["page"] ?: -1
@@ -59,11 +59,11 @@ class StoryReaderViewModel @Inject constructor(
         viewModelScope.launch { repo.saveLastReadPage(storyId, page + 1) }
     }
 
-    fun speakWord(word: String, languageCode: String) = narrator.speakWord(word, languageCode)
+    fun speakWord(word: String, languageCode: String) = speech.speakWord(word, languageCode)
 
     fun cycleTextSize() { textSize = (textSize + 1) % 3 }
 
-    fun finish() { narrator.stop(); finished = true }
+    fun finish() { speech.stop(); finished = true }
 
     fun claim() = viewModelScope.launch {
         claiming = true; claimError = null
@@ -76,5 +76,5 @@ class StoryReaderViewModel @Inject constructor(
         claiming = false
     }
 
-    override fun onCleared() { narrator.stop() }
+    override fun onCleared() { speech.stop() }
 }

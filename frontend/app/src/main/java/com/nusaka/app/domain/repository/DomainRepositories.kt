@@ -43,7 +43,7 @@ interface ConnectivityMonitor {
     fun isOnlineNow(): Boolean
 }
 
-interface StoryNarrator {
+interface SpeechPlayer {
     fun speak(text: String)
     fun speakWord(word: String, languageCode: String)
     fun stop()

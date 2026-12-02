@@ -18,7 +18,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.nusaka.app.MainActivity
-import com.nusaka.app.data.local.LearningPrefsStore
+import com.nusaka.app.data.local.LearningPreferencesStore
 import com.nusaka.app.domain.model.DailyGoal
 import com.nusaka.app.domain.repository.ReminderScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,7 +30,7 @@ import javax.inject.Singleton
 class StreakReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        val prefs = LearningPrefsStore(ctx).current()
+        val prefs = LearningPreferencesStore(ctx).current()
         if (!prefs.reminderEnabled) return Result.success()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

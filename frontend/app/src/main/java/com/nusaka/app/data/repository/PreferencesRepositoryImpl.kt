@@ -1,6 +1,6 @@
 package com.nusaka.app.data.repository
 
-import com.nusaka.app.data.local.LearningPrefsStore
+import com.nusaka.app.data.local.LearningPreferencesStore
 import com.nusaka.app.data.local.TokenStore
 import com.nusaka.app.domain.model.LearningPreferences
 import com.nusaka.app.domain.repository.PreferencesRepository
@@ -10,7 +10,7 @@ import javax.inject.Singleton
 
 @Singleton
 class PreferencesRepositoryImpl @Inject constructor(
-    private val store: LearningPrefsStore,
+    private val store: LearningPreferencesStore,
     private val tokenStore: TokenStore,
 ) : PreferencesRepository {
     override val preferences: Flow<LearningPreferences> = store.preferences

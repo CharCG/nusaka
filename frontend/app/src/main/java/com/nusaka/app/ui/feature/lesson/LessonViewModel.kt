@@ -13,7 +13,7 @@ import com.nusaka.app.domain.model.*
 import com.nusaka.app.domain.repository.LearningRepository
 import com.nusaka.app.domain.repository.PreferencesRepository
 import com.nusaka.app.domain.repository.ShopRepository
-import com.nusaka.app.domain.repository.StoryNarrator
+import com.nusaka.app.domain.repository.SpeechPlayer
 import com.nusaka.app.domain.repository.UserRepository
 import com.nusaka.app.ui.feature.home.cleanUnitTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,7 +43,7 @@ class LessonViewModel @Inject constructor(
     private val users: UserRepository,
     private val prefs: PreferencesRepository,
     private val shop: ShopRepository,
-    private val narrator: StoryNarrator,
+    private val speech: SpeechPlayer,
 ) : ViewModel() {
     private val lessonId: String = checkNotNull(savedStateHandle["lessonId"])
 
@@ -172,7 +172,7 @@ class LessonViewModel @Inject constructor(
 
     fun next() = showCurrent()
 
-    fun speak(text: String) = narrator.speak(text)
+    fun speak(text: String) = speech.speak(text)
 
     fun retry() {
         if (finishFailed) finish() else start()
@@ -225,7 +225,7 @@ class LessonViewModel @Inject constructor(
         return true
     }
 
-    override fun onCleared() { narrator.stop() }
+    override fun onCleared() { speech.stop() }
 }
 
 internal fun Exercise.correctAnswerText(): String = when (this) {

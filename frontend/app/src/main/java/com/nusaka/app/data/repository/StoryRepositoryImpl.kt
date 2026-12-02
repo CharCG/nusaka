@@ -2,6 +2,7 @@ package com.nusaka.app.data.repository
 
 import com.nusaka.app.data.local.StoryLocalStore
 import com.nusaka.app.data.remote.ApiService
+import com.nusaka.app.data.remote.inIndonesian
 import com.nusaka.app.data.remote.safeApiCall
 import com.nusaka.app.data.remote.toDomain
 import com.nusaka.app.domain.model.DownloadedStory
