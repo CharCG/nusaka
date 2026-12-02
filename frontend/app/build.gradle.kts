@@ -13,7 +13,7 @@ val nusakaProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val nusakaBaseUrl: String = nusakaProps.getProperty("nusaka.baseUrl", "http://10.0.2.2:3000/api/").trim().let { url -> if (url.endsWith("/")) url else "$url/" }
-val nusakaUseFake: Boolean = nusakaProps.getProperty("nusaka.useFakeData", "true").trim().toBoolean()
+val nusakaUseFake: Boolean = nusakaProps.getProperty("nusaka.useFakeData", "false").trim().toBoolean()
 
 android {
     namespace = "com.nusaka.app"
