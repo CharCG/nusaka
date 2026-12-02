@@ -232,6 +232,8 @@ export class LessonsService {
             xp: true,
             energy: true,
             gems: true,
+            currentStreak: true,
+            longestStreak: true,
           },
         });
 
@@ -304,6 +306,8 @@ export class LessonsService {
               xp: true,
               energy: true,
               gems: true,
+              currentStreak: true,
+              longestStreak: true,
             },
           })
         : await tx.userStats.findUnique({
@@ -312,6 +316,8 @@ export class LessonsService {
               xp: true,
               energy: true,
               gems: true,
+              currentStreak: true,
+              longestStreak: true,
             },
           });
 
