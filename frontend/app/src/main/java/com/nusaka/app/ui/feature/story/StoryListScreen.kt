@@ -1,7 +1,6 @@
 package com.nusaka.app.ui.feature.story
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -20,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -32,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.nusaka.app.domain.model.Story
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.common.NusakaProgressBar
@@ -208,13 +209,17 @@ private fun StoryCard(story: Story, modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun BookCover(story: Story, c: CoverStyle) {
-    val art = storyCoverRes(story.title)
+    val url = story.coverImageUrl
+    var failed by remember(url) { mutableStateOf(false) }
     Box(Modifier.size(width = 84.dp, height = 112.dp).clip(RoundedCornerShape(12.dp)).background(c.face)) {
-        if (art != null) {
-            Image(
-                painterResource(art), contentDescription = null, contentScale = ContentScale.Crop,
+        if (!url.isNullOrBlank() && !failed) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
                 colorFilter = if (story.isUnlocked) null
                     else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
+                onError = { failed = true },
                 modifier = Modifier.fillMaxSize().padding(start = 6.dp).alpha(if (story.isUnlocked) 1f else 0.7f),
             )
         } else {
