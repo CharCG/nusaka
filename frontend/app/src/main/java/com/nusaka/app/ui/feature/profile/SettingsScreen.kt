@@ -42,14 +42,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nusaka.app.BuildConfig
 import com.nusaka.app.domain.model.DailyGoal
-import com.nusaka.app.domain.model.LearningPreferences
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
 import kotlinx.coroutines.delay
 
-private enum class Sheet { Profile, Password, Language, Goal, Time, Help, Terms, Logout }
+private enum class Sheet { Profile, Password, Language, Goal, Time, Logout }
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
@@ -96,7 +95,10 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     NavRow("Kata sandi", "Ubah lewat email") { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Password } }
                 }
                 Group("Belajar") {
-                    NavRow("Bahasa", LanguageNames.short(prefs.languageCode ?: LearningPreferences.DEFAULT_LANGUAGE)) { sheet = Sheet.Language }
+                    val langName = vm.languages.firstOrNull { it.code == prefs.languageCode }?.name
+                        ?: prefs.languageCode
+                        ?: "Belum dipilih"
+                    NavRow("Bahasa", langName) { sheet = Sheet.Language }
                     Divider()
                     NavRow("Target harian", prefs.dailyGoal?.let { "${it.minutes} mnt" } ?: "Belum dipilih") { sheet = Sheet.Goal }
                 }
@@ -106,11 +108,6 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     }
                     Divider()
                     NavRow("Jam pengingat", "%02d.%02d".format(prefs.reminderHour, prefs.reminderMinute)) { sheet = Sheet.Time }
-                }
-                Group("Lainnya") {
-                    NavRow("Bantuan & masukan", null) { sheet = Sheet.Help }
-                    Divider()
-                    NavRow("Syarat & Kebijakan Privasi", null) { sheet = Sheet.Terms }
                 }
                 Spacer(Modifier.height(20.dp))
                 NusakaButton("Keluar", onClick = { sheet = Sheet.Logout }, style = ButtonStyle.Ghost)
@@ -135,8 +132,8 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
         Sheet.Password -> PasswordDialog(vm, user?.email.orEmpty()) { sheet = null }
         Sheet.Language -> ChoiceDialog(
             title = "Bahasa yang dipelajari",
-            options = vm.languages.map { it.code to LanguageNames.full(it.code, it.name) },
-            selected = prefs.languageCode ?: LearningPreferences.DEFAULT_LANGUAGE,
+            options = vm.languages.map { it.code to languageLabel(it.name, it.code) },
+            selected = prefs.languageCode,
             onPick = { vm.setLanguage(it); sheet = null }, onDismiss = { sheet = null },
             empty = "Daftar bahasa belum bisa dimuat. Cek internetmu lalu coba lagi.",
         )
@@ -150,16 +147,6 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
             sheet = null
             if (prefs.reminderEnabled) vm.setReminder(true, h, m) else turnReminderOn(h, m)
         }, onDismiss = { sheet = null })
-        Sheet.Help -> NusakaDialog(
-            title = "Segera hadir", icon = NusakaIcons.Mail,
-            message = "Halaman bantuan dan formulir masukan sedang disiapkan. Sementara itu, ceritakan masukanmu ke tim Nusaka, ya!",
-            confirmText = "Oke", onConfirm = { sheet = null }, onDismiss = { sheet = null },
-        )
-        Sheet.Terms -> NusakaDialog(
-            title = "Segera hadir", icon = NusakaIcons.Book,
-            message = "Syarat & Ketentuan dan Kebijakan Privasi Nusaka sedang disiapkan.",
-            confirmText = "Oke", onConfirm = { sheet = null }, onDismiss = { sheet = null },
-        )
         Sheet.Logout -> NusakaDialog(
             title = "Keluar dari Nusaka?",
             message = "Progresmu tersimpan di akunmu. Masuk lagi kapan saja untuk melanjutkan.",
@@ -251,10 +238,10 @@ private fun ProfileDialog(nickname: String, username: String, vm: SettingsViewMo
         onConfirm = { if (!vm.saving) vm.saveProfile(nick, name, onClose) },
         dismissText = "Batal", onDismiss = onClose,
     ) {
-        NusakaTextField("Nama panggilan", nick, { nick = it }, placeholder = "Budi", error = vm.nicknameError,
+        NusakaTextField("Nama panggilan", nick, { nick = it }, placeholder = "Masukkan nama panggilan", error = vm.nicknameError,
             helper = "Tampil di profil dan papan peringkat", imeAction = ImeAction.Next, capitalization = KeyboardCapitalization.Words)
         Spacer(Modifier.height(12.dp))
-        NusakaTextField("Nama pengguna", name, { name = it.lowercase() }, placeholder = "budi_jawa", error = vm.usernameError,
+        NusakaTextField("Nama pengguna", name, { name = it.lowercase() }, placeholder = "Masukkan nama pengguna", error = vm.usernameError,
             helper = "3–30 karakter: huruf, angka, atau _", imeAction = ImeAction.Done,
             onImeAction = { vm.saveProfile(nick, name, onClose) })
         vm.formError?.let {

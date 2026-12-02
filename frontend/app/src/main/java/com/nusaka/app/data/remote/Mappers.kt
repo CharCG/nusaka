@@ -51,17 +51,6 @@ fun ExerciseDto.toDomain(): Exercise {
     }
 }
 
-fun ExerciseAnswer.toJson(): JsonObject = buildJsonObject {
-    when (val a = this@toJson) {
-        is ExerciseAnswer.Choice -> put("selectedOptionId", a.selectedOptionId)
-        is ExerciseAnswer.Text -> put("text", a.text)
-        is ExerciseAnswer.Order -> putJsonArray("tokenIds") { a.tokenIds.forEach { add(it) } }
-        is ExerciseAnswer.Pairs -> putJsonArray("pairs") {
-            a.pairs.forEach { p -> addJsonObject { put("leftId", p.leftId); put("rightId", p.rightId) } }
-        }
-    }
-}
-
 fun StoryDto.toDomain() = Story(
     id, title, description, language.code, language.name, pageCount, unlockPrice, isUnlocked, isCompleted,
 )
@@ -69,9 +58,7 @@ fun StoryDto.toDomain() = Story(
 fun StoryPagesDto.toDomain() = StoryContent(
     id = id, title = title,
     languageCode = language?.code.orEmpty(), languageName = language?.name.orEmpty(),
-    pages = pages.sortedBy { it.order }.map { p ->
-        StoryPage(p.id, p.order, p.content, p.translation?.takeIf { it.isNotBlank() })
-    },
+    pages = pages.sortedBy { it.order }.map { p -> StoryPage(p.id, p.order, p.content) },
 )
 
 fun ShopItemDto.toDomain() = ShopItem(

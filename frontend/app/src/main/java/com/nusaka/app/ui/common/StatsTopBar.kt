@@ -45,10 +45,10 @@ fun StatsTopBar(
                         .background(if (selected) C.PrimarySoft else C.Surface).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    InitialAvatar(LanguageNames.short(lang.code, lang.name), 32.dp, bg = C.Primary)
+                    InitialAvatar(lang.name.ifBlank { lang.code }, 32.dp, bg = C.Primary)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        LanguageNames.full(lang.code, lang.name),
+                        languageLabel(lang.name, lang.code),
                         style = if (selected) T.BodyBold else T.Body,
                         modifier = Modifier.weight(1f),
                     )
@@ -74,7 +74,7 @@ fun StatsTopBar(
     }
 
     StatsBar(
-        stats, modifier, languageName = if (showLanguage) LanguageNames.short(languageCode, languageName) else null, title = title,
+        stats, modifier, languageName = if (showLanguage) languageName.ifBlank { languageCode } else null, title = title,
         onGemsClick = onOpenShop,
         onLanguageClick = { dialog = TopBarDialog.Language },
         onStreakClick = { dialog = TopBarDialog.Streak },

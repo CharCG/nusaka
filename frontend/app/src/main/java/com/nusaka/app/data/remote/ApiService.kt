@@ -6,7 +6,6 @@ import retrofit2.http.*
 
 interface ApiService {
     @POST("auth/login") suspend fun login(@Body body: LoginRequest): ApiResponse<TokenDto>
-    @POST("auth/refresh") suspend fun refresh(@Body body: RefreshRequest): ApiResponse<TokenDto>
     @POST("auth/logout") suspend fun logout(@Body body: RefreshRequest): ApiResponse<JsonElement>
     @POST("auth/register") suspend fun register(@Body body: RegisterRequest): ApiResponse<JsonElement>
     @POST("auth/forgot-password") suspend fun forgotPassword(@Body body: ForgotPasswordRequest): ApiResponse<JsonElement>

@@ -86,7 +86,8 @@ class LessonViewModel @Inject constructor(
         phase = LessonPhase.Loading; error = null
         coroutineScope {
             val profile = async { users.getProfile().getOrNull() }
-            val path = async { learning.getPath(prefs.current().languageCode ?: LearningPreferences.DEFAULT_LANGUAGE).getOrNull() }
+            val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
+            val path = async { code?.let { learning.getPath(it).getOrNull() } }
             val started = learning.startLesson(lessonId)
             before = profile.await()
             path.await()?.let { readPlace(it) }
@@ -195,7 +196,8 @@ class LessonViewModel @Inject constructor(
 
     private suspend fun afterFinish(s: LessonSession, r: LessonResult) = coroutineScope {
         val profile = async { users.getProfile().getOrNull() }
-        val path = async { learning.getPath(prefs.current().languageCode ?: LearningPreferences.DEFAULT_LANGUAGE).getOrNull() }
+        val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
+        val path = async { code?.let { learning.getPath(it).getOrNull() } }
         result = r
         accuracy = if (submitted.isEmpty()) 100 else (s.exercises.size * 100) / submitted.size
         durationMs = System.currentTimeMillis() - startedAt
@@ -224,14 +226,6 @@ class LessonViewModel @Inject constructor(
     }
 
     override fun onCleared() { narrator.stop() }
-}
-
-internal fun Exercise.kindLabel() = when (this) {
-    is Exercise.MultipleChoice -> "Pilih arti"
-    is Exercise.Translation -> "Terjemahkan"
-    is Exercise.FillBlank -> "Isi kata"
-    is Exercise.WordOrder -> "Susun kata"
-    is Exercise.Matching -> "Cocokkan pasangan"
 }
 
 internal fun Exercise.correctAnswerText(): String = when (this) {

@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nusaka.app.domain.model.LearningPath
-import com.nusaka.app.domain.model.LearningPreferences
 import com.nusaka.app.domain.model.User
 import com.nusaka.app.domain.repository.LeaderboardRepository
 import com.nusaka.app.domain.repository.LearningRepository
@@ -29,6 +28,7 @@ data class ProfileData(
     val storiesDone: Int?,
     val rank: Int?,
     val languageCode: String,
+    val languageName: String,
     val unit: UnitProgress?,
 )
 
@@ -46,11 +46,17 @@ class ProfileViewModel @Inject constructor(
         if (state !is UiState.Success) state = UiState.Loading
         state = coroutineScope {
             val p = prefs.current()
-            val language = p.languageCode ?: LearningPreferences.DEFAULT_LANGUAGE
+            val langs = async { learning.getLanguages() }
             val user = async { users.getProfile() }
             val storyList = async { stories.getStories() }
             val board = async { leaderboard.getMyRank() }
-            val path = async { learning.getPath(language) }
+
+            val langList = langs.await().getOrNull().orEmpty()
+            val code = p.languageCode ?: langList.firstOrNull()?.code
+            val path = code?.let { learning.getPath(it).getOrNull() }
+            val resolvedName = path?.languageName?.ifBlank { null }
+                ?: langList.firstOrNull { it.code == code }?.name
+                ?: code.orEmpty()
 
             user.await().fold(
                 onSuccess = { u ->
@@ -59,8 +65,9 @@ class ProfileViewModel @Inject constructor(
                             user = u,
                             storiesDone = storyList.await().getOrNull()?.count { it.isCompleted },
                             rank = board.await().getOrNull()?.rank,
-                            languageCode = language,
-                            unit = path.await().getOrNull()?.currentUnit(),
+                            languageCode = code.orEmpty(),
+                            languageName = resolvedName,
+                            unit = path?.currentUnit(),
                         ),
                     )
                 },

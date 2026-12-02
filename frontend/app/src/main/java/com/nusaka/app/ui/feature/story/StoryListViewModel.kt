@@ -5,13 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nusaka.app.domain.model.Language
-import com.nusaka.app.domain.model.LearningPreferences
 import com.nusaka.app.domain.model.NoConnectionException
 import com.nusaka.app.domain.model.Story
 import com.nusaka.app.domain.model.UserStats
-import com.nusaka.app.domain.repository.LearningRepository
-import com.nusaka.app.domain.repository.PreferencesRepository
 import com.nusaka.app.domain.repository.StoryRepository
 import com.nusaka.app.domain.repository.UserRepository
 import com.nusaka.app.ui.common.UiState
@@ -26,26 +22,15 @@ import javax.inject.Inject
 class StoryListViewModel @Inject constructor(
     private val repo: StoryRepository,
     private val users: UserRepository,
-    private val learning: LearningRepository,
-    private val prefs: PreferencesRepository,
 ) : ViewModel() {
     var stats by mutableStateOf<UserStats?>(null); private set
-    var languages by mutableStateOf<List<Language>>(emptyList()); private set
-    var languageCode by mutableStateOf(LearningPreferences.DEFAULT_LANGUAGE); private set
 
     private fun loadTopBar() = viewModelScope.launch {
-        languageCode = prefs.current().languageCode ?: LearningPreferences.DEFAULT_LANGUAGE
         users.getProfile().onSuccess { stats = it.stats }
-        if (languages.isEmpty()) learning.getLanguages().onSuccess { languages = it }
-    }
-
-    fun switchLanguage(code: String) = viewModelScope.launch {
-        prefs.save(prefs.current().copy(languageCode = code)); languageCode = code
     }
 
     var state by mutableStateOf<UiState<List<Story>>>(UiState.Loading); private set
     var offline by mutableStateOf(false); private set
-    var filter by mutableStateOf<String?>(null)
 
     var previewId by mutableStateOf<String?>(null); private set
     var unlocking by mutableStateOf(false); private set

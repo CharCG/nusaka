@@ -105,7 +105,7 @@ fun HomeScreen(
 
     StateContent(vm.state, onRetry = { vm.load() }, loading = { HomeSkeleton() }) { data ->
 
-        val language = LanguageNames.short(data.languageCode, data.languageName)
+        val language = data.languageName.ifBlank { data.languageCode }
         val list = rememberLazyListState()
         val currentKey = data.items.getOrNull(data.currentIndex)?.key
         var lastCurrent by rememberSaveable { mutableStateOf<String?>(null) }
@@ -227,7 +227,6 @@ private fun PathRow(
     if (item is PathItem.Divider) { UnitDivider(item.unit); return }
 
     val offset = if (item is PathItem.Lesson) item.offset else 0
-    val isCurrent = item is PathItem.Lesson && item.state == NodeState.Current
 
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(isOpen) { if (isOpen) { delay(230); requester.bringIntoView() } }

@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nusaka.app.domain.model.DailyRewardClaim
 import com.nusaka.app.domain.model.Language
-import com.nusaka.app.domain.model.LearningPreferences
 import com.nusaka.app.domain.model.User
 import com.nusaka.app.domain.repository.LearningRepository
 import com.nusaka.app.domain.repository.PreferencesRepository
@@ -48,13 +47,21 @@ class HomeViewModel @Inject constructor(
 
     fun load() = viewModelScope.launch {
         if (state !is UiState.Success) state = UiState.Loading
-        val code = prefs.current().languageCode ?: LearningPreferences.DEFAULT_LANGUAGE
         state = coroutineScope {
+            val langsDeferred = async { learning.getLanguages() }
+            val savedCode = prefs.current().languageCode
+            val langsRes = if (savedCode == null) langsDeferred.await() else null
+            val resolvedFromList = langsRes?.getOrNull()
+            if (resolvedFromList != null) languages = resolvedFromList
+            val code = savedCode ?: resolvedFromList?.firstOrNull()?.code
+            if (code == null) {
+                return@coroutineScope UiState.Error(langsRes?.exceptionOrNull()?.message ?: "Daftar bahasa belum tersedia")
+            }
+
             val user = async { users.getProfile() }
             val path = async { learning.getPath(code) }
             val daily = async { rewards.getDailyStatus() }
-            val langs = async { learning.getLanguages() }
-            langs.await().onSuccess { languages = it }
+            if (savedCode != null) langsDeferred.await().onSuccess { languages = it }
             runCatching {
                 val p = path.await().getOrThrow()
                 if (daily.await().getOrNull()?.isAvailable == true && dailyClaim == null) dailyOffer = true

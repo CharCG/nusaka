@@ -19,7 +19,6 @@ data class LearningPreferences(
     val reminderMinute: Int = 0,
 ) {
     companion object {
-        const val DEFAULT_LANGUAGE = "jav"
         const val DEFAULT_REMINDER_HOUR = 19
     }
 }

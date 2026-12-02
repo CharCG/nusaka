@@ -96,8 +96,8 @@ fun StoryDownloadsScreen(onBack: () -> Unit, onRead: (String) -> Unit, vm: Story
                     NIcon(if (online) NusakaIcons.Download else NusakaIcons.WifiOff, size = 20.dp, tint = C.TextPrimary)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (online) "Cerita yang diunduh bisa dibaca dan didengar tanpa internet."
-                        else "Kamu sedang offline. Cerita di bawah tetap bisa dibaca dan didengar.",
+                        if (online) "Cerita yang diunduh bisa dibaca tanpa internet."
+                        else "Kamu sedang offline. Cerita di bawah tetap bisa dibaca.",
                         style = T.Label,
                     )
                 }
@@ -139,7 +139,7 @@ private fun DownloadRow(story: DownloadedStory, onOpen: () -> Unit, onRemove: ()
             Column(Modifier.weight(1f)) {
                 Text(story.title, style = T.BodyBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    LanguageNames.full(story.languageCode, story.languageName),
+                    languageLabel(story.languageName, story.languageCode),
                     style = T.Caption, color = C.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))

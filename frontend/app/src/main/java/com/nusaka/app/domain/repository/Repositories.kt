@@ -2,7 +2,6 @@ package com.nusaka.app.domain.repository
 
 import com.nusaka.app.domain.model.*
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 
 interface AuthRepository {
     val isLoggedIn: Flow<Boolean>
@@ -45,15 +44,6 @@ interface ConnectivityMonitor {
 }
 
 interface StoryNarrator {
-    val state: StateFlow<Narration>
-    fun play(story: StoryContent, page: Int, wholeStory: Boolean)
-    fun pause()
-    fun resume()
-    fun seekBy(seconds: Int)
-    fun seekTo(fraction: Float)
-    fun goToPage(page: Int)
-    fun setSpeed(speed: Float)
-    fun setVoice(voice: NarratorVoice)
     fun speak(text: String)
     fun speakWord(word: String, languageCode: String)
     fun stop()

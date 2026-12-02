@@ -93,13 +93,13 @@ private data class CachedStory(
     val id: String, val title: String, val languageCode: String, val languageName: String,
     val pages: List<CachedPage>,
 ) {
-    fun toDomain() = StoryContent(id, title, languageCode, languageName, pages.map { StoryPage(it.id, it.order, it.content, it.translation) })
+    fun toDomain() = StoryContent(id, title, languageCode, languageName, pages.map { StoryPage(it.id, it.order, it.content) })
 
     companion object {
         fun from(s: StoryContent) = CachedStory(
-            s.id, s.title, s.languageCode, s.languageName, s.pages.map { p -> CachedPage(p.id, p.order, p.content, p.translation) },
+            s.id, s.title, s.languageCode, s.languageName, s.pages.map { p -> CachedPage(p.id, p.order, p.content) },
         )
     }
 }
 
-@Serializable private data class CachedPage(val id: String, val order: Int, val content: String, val translation: String? = null)
+@Serializable private data class CachedPage(val id: String, val order: Int, val content: String)

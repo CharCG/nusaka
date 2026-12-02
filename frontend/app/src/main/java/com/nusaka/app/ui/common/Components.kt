@@ -472,41 +472,8 @@ private fun NavGaruTab(item: NavItem, active: Boolean, modifier: Modifier, onCli
     }
 }
 
-enum class LevelState { Current, Available, Complete, Locked }
-
-@Composable
-fun LevelNode(title: String, state: LevelState, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val locked = state == LevelState.Locked
-    Column(modifier.width(140.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (state == LevelState.Current) {
-            Box(
-                Modifier.clip(RoundedCornerShape(D.RadiusSm)).background(C.Surface)
-                    .border(2.dp, C.Border, RoundedCornerShape(D.RadiusSm)).padding(horizontal = 12.dp, vertical = 2.dp),
-            ) { Text("Mulai", style = T.Caption) }
-        }
-        DepthSurface(
-            modifier = Modifier.size(72.dp, 76.dp),
-            color = if (locked) C.Locked else C.Primary,
-            depthColor = if (locked) C.LockedDepth else C.PrimaryDepth,
-            shape = CircleShape,
-            border = if (state == LevelState.Current) BorderStroke(6.dp, C.PrimarySoft) else null,
-            onClick = if (locked) null else onClick,
-        ) {
-            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                NIcon(
-                    when (state) { LevelState.Complete -> NusakaIcons.Check; LevelState.Locked -> NusakaIcons.Lock; else -> NusakaIcons.Play },
-                    size = 28.dp,
-                    tint = if (locked) C.TextSecondary else C.TextPrimary,
-                )
-            }
-        }
-        Text(
-            title, style = T.Label, textAlign = TextAlign.Center,
-            color = if (locked) C.TextSecondary else C.TextPrimary,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(C.Page).padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-    }
-}
+fun languageLabel(name: String, code: String = ""): String =
+    name.ifBlank { code }.let { if (it.isBlank()) "" else "Bahasa $it" }
 
 @Composable
 fun NusakaProgressBar(

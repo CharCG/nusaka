@@ -75,8 +75,8 @@ fun StoryListScreen(
     Column(Modifier.fillMaxSize().background(C.Page)) {
     vm.stats?.let { st ->
         StatsTopBar(
-            st, vm.languageCode, vm.languages.firstOrNull { it.code == vm.languageCode }?.name.orEmpty(), vm.languages,
-            onSwitchLanguage = vm::switchLanguage, onOpenShop = onOpenShop,
+            st, "", "", emptyList(),
+            onSwitchLanguage = {}, onOpenShop = onOpenShop,
             showLanguage = false, title = "Cerita",
         )
     }
@@ -88,11 +88,7 @@ fun StoryListScreen(
                 else ErrorBox(s.message, onRetry = { vm.load() })
             is UiState.Success -> StoryLibrary(
                 stories = s.data,
-                downloads = downloads,
-                filter = vm.filter,
-                onFilter = { vm.filter = it },
                 onOpen = vm::openPreview,
-                onOpenDownloads = onOpenDownloads,
                 bottomSpace = GaruClearance + 8.dp + (if (downloads > 0) 72.dp else 0.dp),
             )
         }
@@ -111,11 +107,7 @@ private val GaruClearance = D.BottomNavClearance - 12.dp
 @Composable
 private fun StoryLibrary(
     stories: List<Story>,
-    downloads: Int,
-    filter: String?,
-    onFilter: (String?) -> Unit,
     onOpen: (Story) -> Unit,
-    onOpenDownloads: () -> Unit,
     bottomSpace: Dp,
 ) {
     val groups = remember(stories) {
@@ -159,7 +151,7 @@ private fun coverStyle(story: Story): CoverStyle = when {
 }
 
 private fun Story.describe(): String = buildString {
-    append("$title, ${LanguageNames.full(languageCode, languageName)}, ")
+    append("$title, ${languageLabel(languageName, languageCode)}, ")
     append(when {
         !isUnlocked -> "terkunci, $unlockPrice permata"
         isCompleted -> "selesai"
@@ -182,7 +174,7 @@ private fun StoryCard(story: Story, modifier: Modifier, onClick: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f).heightIn(min = 112.dp)) {
                 Text(
-                    LanguageNames.full(story.languageCode, story.languageName),
+                    languageLabel(story.languageName, story.languageCode),
                     style = T.CaptionBold,
                     color = C.TextSecondary,
                     maxLines = 1,

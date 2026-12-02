@@ -13,18 +13,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nusaka.app.R
-import com.nusaka.app.domain.model.Story
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
-
-internal fun Story.originLine() = LanguageNames.full(languageCode, languageName)
 
 internal fun storyCoverRes(title: String): Int? = when (title.lowercase().filter { it.isLetter() }) {
     "malinkundang" -> R.drawable.cover_malin_kundang
@@ -34,7 +30,6 @@ internal fun storyCoverRes(title: String): Int? = when (title.lowercase().filter
     "isiapselem" -> R.drawable.cover_i_siap_selem
     "keongmas" -> R.drawable.cover_keong_mas
     "lutungkasarung" -> R.drawable.cover_lutung_kasarung
-    "naraandthequietgarden" -> R.drawable.cover_nara_quiet_garden
     else -> null
 }
 
@@ -58,24 +53,14 @@ internal fun storyPageArt(title: String, page: Int): Int? {
         "keongmas" to 4 -> R.drawable.page_keong_mas_4
         "lutungkasarung" to 2 -> R.drawable.page_lutung_kasarung_2
         "lutungkasarung" to 3 -> R.drawable.page_lutung_kasarung_3
-        "naraandthequietgarden" to 2 -> R.drawable.page_nara_quiet_garden_2
-        "naraandthequietgarden" to 3 -> R.drawable.page_nara_quiet_garden_3
-        "naraandthequietgarden" to 4 -> R.drawable.page_nara_quiet_garden_4
         else -> null
     }
 }
-
-internal const val STORY_COMPLETION_XP = 10
 
 internal fun formatBytes(bytes: Long): String = when {
     bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000f).replace('.', ',')
     bytes >= 1_000 -> "${bytes / 1_000} KB"
     else -> "$bytes B"
-}
-
-internal fun formatTime(ms: Long): String {
-    val s = (ms / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(s / 60, s % 60)
 }
 
 @Composable
@@ -126,12 +111,6 @@ internal fun OfflineBadge(modifier: Modifier = Modifier) {
         Spacer(Modifier.width(3.dp))
         Text("Offline", style = T.CaptionBold, color = C.SuccessDepth)
     }
-}
-
-@Composable
-internal fun TagChip(text: String, bg: Color = C.PrimarySoft, fg: Color = C.SecondaryText) {
-    Text(text, style = T.CaptionBold, color = fg,
-        modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
 @Composable
