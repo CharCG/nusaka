@@ -91,13 +91,6 @@ internal fun StoryPreviewSheet(
                 NIcon(NusakaIcons.Book, size = 18.dp, tint = C.TextSecondary)
                 Spacer(Modifier.width(6.dp))
                 Text("${story.pageCount} halaman", style = T.Label, color = C.TextSecondary)
-                Spacer(Modifier.width(16.dp))
-                NIcon(NusakaIcons.Xp, size = 18.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (story.isCompleted) "XP sudah didapat" else "Dapat XP saat selesai",
-                    style = T.Label, color = C.TextSecondary,
-                )
             }
             if (story.isInProgress) {
                 Spacer(Modifier.height(10.dp))
