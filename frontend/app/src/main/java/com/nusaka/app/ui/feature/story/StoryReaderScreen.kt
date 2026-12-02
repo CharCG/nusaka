@@ -312,6 +312,7 @@ private fun StoryCompletionContent(story: StoryContent, vm: StoryReaderViewModel
     val claimed = vm.claimed
 
     Column(Modifier.fillMaxSize().background(C.PrimarySoft).statusBarsPadding().navigationBarsPadding()) {
+        NusakaIconButton(NusakaIcons.Close, "Tutup cerita", onDone, Modifier.padding(start = 8.dp, top = 8.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val minH = maxHeight
             Column(

@@ -42,6 +42,10 @@ class StoryReaderViewModel @Inject constructor(
         val last = repo.getLastReadPage(storyId)
         repo.getStoryPages(storyId).fold(
             onSuccess = { story ->
+                if (story.pages.isEmpty()) {
+                    state = UiState.Error("Cerita ini belum punya halaman")
+                    return@fold
+                }
                 startPage = (if (pageArg >= 0) pageArg else (last ?: 1) - 1).coerceIn(0, story.pages.lastIndex)
                 state = UiState.Success(story)
             },
