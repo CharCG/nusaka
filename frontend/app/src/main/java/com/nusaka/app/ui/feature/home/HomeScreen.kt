@@ -119,7 +119,7 @@ fun HomeScreen(
             lastCurrent = tag
         }
         val unitInView by remember(data) {
-            derivedStateOf { data.items.getOrNull(list.firstVisibleItemIndex)?.unit ?: data.units.first() }
+            derivedStateOf { data.items.getOrNull(list.firstVisibleItemIndex)?.unit ?: data.units.firstOrNull() }
         }
         var open by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -128,19 +128,37 @@ fun HomeScreen(
                 data.user.stats, data.languageCode, data.languageName, vm.languages,
                 onSwitchLanguage = vm::switchLanguage, onOpenShop = onOpenShop, modifier = Modifier.statusBarsPadding(),
             )
-            UnitBanner(unitInView, language)
-            LazyColumn(
-                state = list,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = D.BottomNavClearance + 8.dp),
-            ) {
-                items(data.items, key = { it.key }) { item ->
-                    PathRow(
-                        item = item, energy = data.user.stats.energy, isOpen = open == item.key, pop = popKey == item.key,
-                        onToggle = { open = if (open == item.key) null else item.key },
-                        onStartLesson = { open = null; onOpenLesson(it) },
-                        onOpenShop = onOpenShop,
+            val currentUnit = unitInView
+            if (currentUnit == null) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = D.ScreenMargin).padding(bottom = D.BottomNavClearance),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    GaruReading(Modifier.size(140.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Text("Pelajaran Bahasa $language sedang disiapkan", style = T.H3, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Kamu bisa ganti bahasa di pojok kiri atas atau baca cerita dulu.",
+                        style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center,
                     )
+                }
+            } else {
+                UnitBanner(currentUnit, language)
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 12.dp, bottom = D.BottomNavClearance + 8.dp),
+                ) {
+                    items(data.items, key = { it.key }) { item ->
+                        PathRow(
+                            item = item, energy = data.user.stats.energy, isOpen = open == item.key, pop = popKey == item.key,
+                            onToggle = { open = if (open == item.key) null else item.key },
+                            onStartLesson = { open = null; onOpenLesson(it) },
+                            onOpenShop = onOpenShop,
+                        )
+                    }
                 }
             }
         }

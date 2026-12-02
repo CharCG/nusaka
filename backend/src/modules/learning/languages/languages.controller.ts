@@ -5,7 +5,6 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator.j
 import { CurrentUserDto } from '../../../common/dto/current-user.dto.js';
 
 @Controller('languages')
-@UseGuards(JwtAuthGuard)
 export class LanguagesController {
   constructor(private readonly languagesService: LanguagesService) {}
 
@@ -15,6 +14,7 @@ export class LanguagesController {
   }
 
   @Get(':languageCode/path')
+  @UseGuards(JwtAuthGuard)
   findLanguagePath(@CurrentUser() user: CurrentUserDto, @Param('languageCode') languageCode: string) {
     return this.languagesService.findLanguagePath(user.id, languageCode);
   }
