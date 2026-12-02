@@ -1,5 +1,6 @@
 package com.nusaka.app.ui.feature.onboarding
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.nusaka.app.ui.common.AssetImage
+import com.nusaka.app.R
 import com.nusaka.app.ui.common.ButtonStyle
 import com.nusaka.app.ui.common.GaruWithFlag
 import com.nusaka.app.ui.common.NusakaButton
@@ -45,7 +47,12 @@ fun OnboardingScreen(onStart: () -> Unit, onLogin: () -> Unit) {
             Modifier.fillMaxWidth().height(w)
                 .background(Brush.verticalGradient(listOf(C.PrimarySoft, C.Primary.copy(alpha = .5f)))),
         ) {
-            AssetImage("onboarding_hero", "", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(
+                painterResource(R.drawable.onboarding_hero),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
         }
 
         Column(
