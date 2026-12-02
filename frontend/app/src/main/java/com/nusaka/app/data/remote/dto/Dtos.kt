@@ -16,9 +16,6 @@ data class ApiResponse<T>(
 @Serializable
 data class PageMetaDto(val page: Int, val limit: Int, val total: Int, val totalPages: Int, val hasNext: Boolean, val hasPrev: Boolean)
 
-@Serializable
-data class Paginated<T>(val items: List<T> = emptyList())
-
 @Serializable data class LoginRequest(val email: String, val password: String)
 @Serializable data class RegisterRequest(val username: String, val nickname: String? = null, val email: String, val password: String)
 @Serializable data class ForgotPasswordRequest(val email: String)
@@ -83,7 +80,7 @@ data class StoryDto(
     val language: StoryLanguageDto, val pageCount: Int, val unlockPrice: Int,
     val isUnlocked: Boolean, val isCompleted: Boolean,
 )
-@Serializable data class StoryPageDto(val id: String, val order: Int, val content: String, val translation: String? = null)
+@Serializable data class StoryPageDto(val id: String, val order: Int, val content: String)
 @Serializable
 data class StoryPagesDto(
     val id: String, val title: String, val pages: List<StoryPageDto>,

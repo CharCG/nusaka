@@ -70,7 +70,7 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Chip(LanguageNames.short(data.languageCode), C.PrimarySoft, C.SecondaryText)
+                        if (data.languageName.isNotBlank()) Chip(data.languageName, C.PrimarySoft, C.SecondaryText)
                         data.rank?.let { Chip("Peringkat #$it", C.Subtle, C.TextPrimary) }
                         if (user.streakFreeze > 0) Chip("Pembeku ${user.streakFreeze}", C.Subtle, C.TextPrimary)
                     }
@@ -155,13 +155,15 @@ private fun StatTile(
 
 @Composable
 private fun LanguageCard(data: ProfileData) {
+    val label = languageLabel(data.languageName, data.languageCode).ifBlank { "Belum dipilih" }
+    val avatar = data.languageName.ifBlank { data.languageCode }.ifBlank { "?" }
     NusakaCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            InitialAvatar(LanguageNames.short(data.languageCode), 44.dp, bg = C.Primary)
+            InitialAvatar(avatar, 44.dp, bg = C.Primary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    LanguageNames.full(data.languageCode),
+                    label,
                     style = T.BodyBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 data.unit?.let { u ->

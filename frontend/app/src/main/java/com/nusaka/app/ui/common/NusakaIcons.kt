@@ -55,7 +55,6 @@ object NusakaIcons {
     val ChevronDown = NusakaIcon("icon_chevron_down", "▾")
     val Mail = NusakaIcon("icon_mail", "✉️")
     val User = NusakaIcon("icon_user", "👤")
-    val Google = NusakaIcon("ic_google", "G")
     val PasswordShow = NusakaIcon("icon_password_show", "👁")
     val PasswordHide = NusakaIcon("icon_password_hide", "🙈")
 
@@ -67,7 +66,6 @@ object NusakaIcons {
     val ChevronRight = NusakaIcon("icon_chevron_right", "›")
     val Settings = NusakaIcon("icon_settings", "⚙")
 
-    val Celebrate = NusakaIcon("icon_celebrate", "🎉")
     val Error = NusakaIcon("icon_error", "😵")
 }
 

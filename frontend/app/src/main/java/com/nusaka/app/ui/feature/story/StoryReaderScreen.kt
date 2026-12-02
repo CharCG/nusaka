@@ -1,12 +1,6 @@
 package com.nusaka.app.ui.feature.story
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -96,7 +90,6 @@ private fun ReaderContent(story: StoryContent, vm: StoryReaderViewModel, onBack:
     val scope = rememberCoroutineScope()
     val page = pager.currentPage
     val isLast = page == story.pages.lastIndex
-    var showTranslation by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { vm.onPageShown(it) } }
 
@@ -107,7 +100,7 @@ private fun ReaderContent(story: StoryContent, vm: StoryReaderViewModel, onBack:
             Column(Modifier.weight(1f)) {
                 Text(story.title, style = T.H4, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                 Text(
-                    "Halaman ${page + 1} dari ${story.pages.size}, " + LanguageNames.full(story.languageCode, story.languageName),
+                    "Halaman ${page + 1} dari ${story.pages.size}, " + languageLabel(story.languageName, story.languageCode),
                     style = T.Caption, color = C.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -133,12 +126,11 @@ private fun ReaderContent(story: StoryContent, vm: StoryReaderViewModel, onBack:
                 pageOffset = offset,
                 page = story.pages[i],
                 textSize = vm.textSize,
+                languageName = story.languageName,
                 languageCode = story.languageCode,
                 onWord = { vm.speakWord(it, story.languageCode) },
                 title = story.title,
                 index = i,
-                showTranslation = showTranslation,
-                onToggleTranslation = { showTranslation = !showTranslation },
             )
         }
 
@@ -176,8 +168,13 @@ private fun ReaderContent(story: StoryContent, vm: StoryReaderViewModel, onBack:
 @Composable
 private fun StoryPageContent(
     pageOffset: () -> Float,
-    page: StoryPage, textSize: Int, title: String, index: Int, languageCode: String, onWord: (String) -> Unit,
-    showTranslation: Boolean, onToggleTranslation: () -> Unit,
+    page: StoryPage,
+    textSize: Int,
+    title: String,
+    index: Int,
+    languageName: String,
+    languageCode: String,
+    onWord: (String) -> Unit,
 ) {
     val (size, line) = TextSizes[textSize]
     var picked by rememberSaveable(page.id) { mutableStateOf<Int?>(null) }
@@ -226,13 +223,9 @@ private fun StoryPageContent(
             },
             style = T.BodyLarge.copy(fontSize = size, lineHeight = line),
         )
-        page.translation?.let { translation ->
-            Spacer(Modifier.height(20.dp))
-            TranslationCard(translation, showTranslation, onToggleTranslation)
-        }
         pickedWord?.let { w ->
             Spacer(Modifier.height(20.dp))
-            WordCard(w, LanguageNames.full(languageCode)) { onWord(w) }
+            WordCard(w, languageLabel(languageName, languageCode)) { onWord(w) }
         }
     }
 }
@@ -247,44 +240,6 @@ private fun storyText(
         addLink(LinkAnnotation.Clickable("w${r.first}", plain) { onWord(r) }, r.first, r.last + 1)
     }
     picked?.let { addStyle(SpanStyle(color = C.SecondaryText, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline), it.first, it.last + 1) }
-}
-
-@Composable
-private fun TranslationCard(translation: String, expanded: Boolean, onToggle: () -> Unit) {
-    val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "translationChevron")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(D.RadiusLg)).background(C.Subtle)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = if (expanded) "Sembunyikan terjemahan" else "Lihat terjemahan",
-                    onClick = onToggle,
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Terjemahan Indonesia", style = T.CaptionBold, color = C.SecondaryText, modifier = Modifier.weight(1f))
-            NIcon(
-                NusakaIcons.ChevronDown,
-                size = 18.dp,
-                tint = C.SecondaryText,
-                modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
-            )
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-            exit = shrinkVertically(tween(160)) + fadeOut(tween(160)),
-        ) {
-            Text(
-                translation,
-                style = T.Body,
-                color = C.TextSecondary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-    }
 }
 
 @Composable
@@ -336,12 +291,12 @@ private fun StoryCompletionContent(story: StoryContent, vm: StoryReaderViewModel
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val xpText = when {
-                        claimed == null -> "+$STORY_COMPLETION_XP XP"
+                        claimed == null -> "Hadiah XP"
                         claimed.xpReward > 0 -> "+${claimed.xpReward} XP"
                         else -> "0 XP"
                     }
                     val xpNote = when {
-                        claimed == null -> "pertama kali"
+                        claimed == null -> "jika pertama kali"
                         claimed.firstCompletion -> "sudah masuk"
                         else -> "sudah pernah selesai"
                     }

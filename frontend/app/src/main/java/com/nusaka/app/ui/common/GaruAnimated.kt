@@ -220,7 +220,6 @@ private fun computePose(
 ): Pose {
     val breath = 0.5f + (osc(t, 2f) * 0.5f) * idle
     val sway = osc(t, 4f) * idle
-    val crestLag = osc(t, 4f, -0.12f)
 
     fun on(a: GaruAction) = if (action == a) w else 0f
     val happyW = on(GaruAction.Happy)

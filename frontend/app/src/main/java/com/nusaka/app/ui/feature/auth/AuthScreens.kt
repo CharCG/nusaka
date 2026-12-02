@@ -33,10 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,11 +49,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -204,45 +198,11 @@ private fun SwitchLink(prefix: String, action: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun OrDivider() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(2.dp).background(C.Border))
-        Text("atau", style = T.Label, color = C.TextSecondary, modifier = Modifier.padding(horizontal = 16.dp))
-        Box(Modifier.weight(1f).height(2.dp).background(C.Border))
-    }
-}
-
-@Composable
-private fun GoogleButton(text: String, onClick: () -> Unit) {
-    NusakaButton(text, onClick = onClick, style = ButtonStyle.Outline, leading = { NIcon(NusakaIcons.Google, size = 22.dp) })
-}
-
-@Composable
-private fun TermsText(onOpen: (String) -> Unit) {
-    val link = TextLinkStyles(SpanStyle(color = C.SecondaryText, fontWeight = FontWeight.Bold))
+private fun TermsText() {
     Text(
-        buildAnnotatedString {
-            append("Dengan mendaftar, kamu setuju dengan ")
-            withLink(LinkAnnotation.Clickable("terms", link) { onOpen("Syarat & Ketentuan") }) { append("Syarat & Ketentuan") }
-            append(" dan ")
-            withLink(LinkAnnotation.Clickable("privacy", link) { onOpen("Kebijakan Privasi") }) { append("Kebijakan Privasi") }
-            append(" Nusaka.")
-        },
+        "Dengan mendaftar, kamu setuju dengan Syarat & Ketentuan dan Kebijakan Privasi Nusaka.",
         style = T.Caption, color = C.TextSecondary, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun ComingSoonDialog(what: String?, onDismiss: () -> Unit) {
-    if (what == null) return
-    NusakaDialog(
-        title = "Segera hadir",
-        message = "$what sedang kami siapkan.",
-        icon = NusakaIcons.Celebrate,
-        confirmText = "Oke",
-        onConfirm = onDismiss,
-        onDismiss = onDismiss,
     )
 }
 
@@ -265,8 +225,6 @@ fun LoginScreen(
     val email = remember { FocusRequester() }
     val password = remember { FocusRequester() }
     val focus = LocalFocusManager.current
-    var comingSoon by remember { mutableStateOf<String?>(null) }
-    ComingSoonDialog(comingSoon) { comingSoon = null }
     FocusFirstError(s.errors.attempt, (s.errors[AuthField.EMAIL] != null) to email, (s.errors[AuthField.PASSWORD] != null) to password)
     val submit = { focus.clearFocus(); vm.submit(onLoggedIn) }
 
@@ -278,7 +236,7 @@ fun LoginScreen(
     ) {
         FormErrorBanner(s.errors.form)
         NusakaTextField(
-            "Email", s.email, vm::onEmail, placeholder = "nama@email.com", error = s.errors[AuthField.EMAIL],
+            "Email", s.email, vm::onEmail, placeholder = "Masukkan email", error = s.errors[AuthField.EMAIL],
             leadingIcon = NusakaIcons.Mail, keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Next, onImeAction = { password.requestFocus() },
             focusRequester = email, onFocusLost = vm::blurEmail,
@@ -290,8 +248,6 @@ fun LoginScreen(
         )
         TextLink("Lupa kata sandi?", onForgotPassword, Modifier.align(Alignment.End))
         NusakaButton("Masuk", onClick = submit, loading = s.loading)
-        OrDivider()
-        GoogleButton("Masuk dengan Google") { comingSoon = "Masuk dengan Google" }
         SwitchLink("Belum punya akun? ", "Daftar", onGoRegister)
     }
 }
@@ -308,8 +264,6 @@ fun RegisterScreen(
     val email = remember { FocusRequester() }
     val password = remember { FocusRequester() }
     val focus = LocalFocusManager.current
-    var comingSoon by remember { mutableStateOf<String?>(null) }
-    ComingSoonDialog(comingSoon) { comingSoon = null }
     FocusFirstError(
         s.errors.attempt,
         (s.errors[AuthField.USERNAME] != null) to username,
@@ -327,13 +281,13 @@ fun RegisterScreen(
     ) {
         FormErrorBanner(s.errors.form)
         NusakaTextField(
-            "Nama pengguna", s.username, vm::onUsername, placeholder = "budi_jawa", error = s.errors[AuthField.USERNAME],
+            "Nama pengguna", s.username, vm::onUsername, placeholder = "Masukkan nama pengguna", error = s.errors[AuthField.USERNAME],
             helper = "3–30 karakter: huruf, angka, atau _", leadingIcon = NusakaIcons.User, keyboardType = KeyboardType.Ascii,
             imeAction = ImeAction.Next, onImeAction = { email.requestFocus() },
             focusRequester = username, onFocusLost = vm::blurUsername,
         )
         NusakaTextField(
-            "Email", s.email, vm::onEmail, placeholder = "nama@email.com", error = s.errors[AuthField.EMAIL],
+            "Email", s.email, vm::onEmail, placeholder = "Masukkan email", error = s.errors[AuthField.EMAIL],
             leadingIcon = NusakaIcons.Mail, keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Next, onImeAction = { password.requestFocus() },
             focusRequester = email, onFocusLost = vm::blurEmail,
@@ -346,9 +300,7 @@ fun RegisterScreen(
         )
         Spacer(Modifier.height(4.dp))
         NusakaButton("Daftar", onClick = submit, loading = s.loading)
-        OrDivider()
-        GoogleButton("Daftar dengan Google") { comingSoon = "Daftar dengan Google" }
-        TermsText { comingSoon = it }
+        TermsText()
         SwitchLink("Sudah punya akun? ", "Masuk", onGoLogin)
     }
 }
@@ -370,7 +322,7 @@ fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (email: String) -> Unit, vm
         Text("Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.", style = T.Body, color = C.TextSecondary)
         FormErrorBanner(s.errors.form)
         NusakaTextField(
-            "Email", s.email, vm::onEmail, placeholder = "nama@email.com", error = s.errors[AuthField.EMAIL],
+            "Email", s.email, vm::onEmail, placeholder = "Masukkan email", error = s.errors[AuthField.EMAIL],
             leadingIcon = NusakaIcons.Mail, keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Send, onImeAction = submit,
             focusRequester = email, onFocusLost = vm::blurEmail,

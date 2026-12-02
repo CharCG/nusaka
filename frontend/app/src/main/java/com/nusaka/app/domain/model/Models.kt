@@ -147,7 +147,6 @@ data class StoryPage(
     val id: String,
     val order: Int,
     val content: String,
-    val translation: String? = null,
 )
 
 data class StoryContent(
@@ -218,27 +217,3 @@ data class Quest(
     val isClaimed: Boolean,
     val resetsAt: Long?,
 )
-
-enum class NarratorVoice(val label: String) {
-    Ceria("Ceria"),
-    Pendongeng("Pendongeng"),
-    Tenang("Tenang"),
-}
-
-data class Narration(
-    val story: StoryContent? = null,
-    val page: Int = 0,
-    val wholeStory: Boolean = false,
-    val isPlaying: Boolean = false,
-    val isFinished: Boolean = false,
-    val spokenStart: Int = 0,
-    val spokenEnd: Int = 0,
-    val positionMs: Long = 0,
-    val durationMs: Long = 0,
-    val speed: Float = 1f,
-    val voice: NarratorVoice = NarratorVoice.Ceria,
-    val error: String? = null,
-) {
-    val isActive get() = story != null
-    val progress get() = if (durationMs == 0L) 0f else (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
-}

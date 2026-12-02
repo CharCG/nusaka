@@ -57,7 +57,6 @@ import com.nusaka.app.ui.common.DepthSurface
 import com.nusaka.app.ui.common.ErrorBox
 import com.nusaka.app.ui.common.GaruReading
 import com.nusaka.app.ui.common.GaruWithBell
-import com.nusaka.app.ui.common.LanguageNames
 import com.nusaka.app.ui.common.LoadingBox
 import com.nusaka.app.ui.common.NIcon
 import com.nusaka.app.ui.common.NusakaButton
@@ -66,6 +65,7 @@ import com.nusaka.app.ui.common.NusakaIcons
 import com.nusaka.app.ui.common.NusakaProgressBar
 import com.nusaka.app.ui.common.SpeechBubble
 import com.nusaka.app.ui.common.UiState
+import com.nusaka.app.ui.common.languageLabel
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
@@ -178,7 +178,7 @@ private fun ColumnScope.LanguageOptions(vm: SetupViewModel) {
         UiState.Loading -> Box(Modifier.fillMaxWidth().height(240.dp)) { LoadingBox() }
         is UiState.Error -> Box(Modifier.fillMaxWidth().height(320.dp)) { ErrorBox(s.message, onRetry = { vm.loadLanguages() }) }
         is UiState.Success -> s.data.forEach { l ->
-            OptionCard(LanguageNames.full(l.code, l.name), null, vm.language?.code == l.code) { vm.pickLanguage(l) }
+            OptionCard(languageLabel(l.name, l.code), null, vm.language?.code == l.code) { vm.pickLanguage(l) }
         }
     }
 }

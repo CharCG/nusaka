@@ -64,7 +64,7 @@ internal fun StoryPreviewSheet(
             Box {
                 CoverPreview(story)
                 Text(
-                    LanguageNames.full(story.languageCode, story.languageName), style = T.CaptionBold, color = C.TextPrimary,
+                    languageLabel(story.languageName, story.languageCode), style = T.CaptionBold, color = C.TextPrimary,
                     modifier = Modifier.align(Alignment.TopStart).padding(12.dp).clip(CircleShape).background(C.Surface)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 )
@@ -90,7 +90,7 @@ internal fun StoryPreviewSheet(
                 NIcon(NusakaIcons.Xp, size = 18.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (story.isCompleted) "XP sudah didapat" else "+$STORY_COMPLETION_XP XP saat selesai",
+                    if (story.isCompleted) "XP sudah didapat" else "Dapat XP saat selesai",
                     style = T.Label, color = C.TextSecondary,
                 )
             }

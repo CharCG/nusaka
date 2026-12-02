@@ -52,7 +52,6 @@ import com.nusaka.app.ui.theme.NusakaType as T
 private val sections = listOf(
     ShopItemType.ENERGY to "Energi",
     ShopItemType.STREAK_FREEZE to "Beruntun",
-    ShopItemType.GEMS to "Permata",
 )
 
 @Composable
