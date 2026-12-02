@@ -55,16 +55,24 @@ private enum class Sheet { Profile, Password, Language, Goal, Time, Help, Terms,
 fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var pendingTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val context = LocalContext.current
     val user = vm.user
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        vm.setReminder(granted)
+        val t = pendingTime
+        pendingTime = null
+        if (t != null) vm.setReminder(granted, t.first, t.second) else vm.setReminder(granted)
     }
-    val turnReminderOn = {
+    val turnReminderOn: (Int?, Int?) -> Unit = { hour, minute ->
         val needsAsk = Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsAsk) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.setReminder(true)
+        if (needsAsk) {
+            pendingTime = if (hour != null && minute != null) hour to minute else null
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            vm.setReminder(true, hour, minute)
+        }
     }
 
     LaunchedEffect(vm.notice) { if (vm.notice != null) { delay(2200); vm.notice = null } }
@@ -81,11 +89,11 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     .padding(start = D.ScreenMargin, end = D.ScreenMargin, bottom = 24.dp).navigationBarsPadding(),
             ) {
                 Group("Akun") {
-                    NavRow("Profil & nama", user?.displayName) { vm.clearProfileErrors(); sheet = Sheet.Profile }
+                    NavRow("Profil & nama", user?.displayName) { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Profile } }
                     Divider()
                     InfoRow("Email", user?.email)
                     Divider()
-                    NavRow("Kata sandi", "Ubah lewat email") { sheet = Sheet.Password }
+                    NavRow("Kata sandi", "Ubah lewat email") { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Password } }
                 }
                 Group("Belajar") {
                     NavRow("Bahasa", LanguageNames.short(prefs.languageCode ?: LearningPreferences.DEFAULT_LANGUAGE)) { sheet = Sheet.Language }
@@ -93,7 +101,9 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     NavRow("Target harian", prefs.dailyGoal?.let { "${it.minutes} mnt" } ?: "Belum dipilih") { sheet = Sheet.Goal }
                 }
                 Group("Notifikasi") {
-                    SwitchRow("Pengingat harian", null, prefs.reminderEnabled) { on -> if (on) turnReminderOn() else vm.setReminder(false) }
+                    SwitchRow("Pengingat harian", null, prefs.reminderEnabled) { on ->
+                        if (on) turnReminderOn(null, null) else vm.setReminder(false)
+                    }
                     Divider()
                     NavRow("Jam pengingat", "%02d.%02d".format(prefs.reminderHour, prefs.reminderMinute)) { sheet = Sheet.Time }
                 }
@@ -138,10 +148,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
         )
         Sheet.Time -> TimeDialog(prefs.reminderHour, prefs.reminderMinute, onPick = { h, m ->
             sheet = null
-            if (prefs.reminderEnabled) vm.setReminder(true, h, m)
-            else {
-                vm.setReminder(false, h, m); turnReminderOn()
-            }
+            if (prefs.reminderEnabled) vm.setReminder(true, h, m) else turnReminderOn(h, m)
         }, onDismiss = { sheet = null })
         Sheet.Help -> NusakaDialog(
             title = "Segera hadir", icon = NusakaIcons.Mail,
@@ -273,7 +280,17 @@ private fun PasswordDialog(vm: SettingsViewModel, email: String, onClose: () -> 
             confirmText = if (vm.sendingLink) "Mengirim…" else "Kirim tautan",
             onConfirm = { if (!vm.sendingLink) vm.sendPasswordLink() },
             dismissText = "Batal", onDismiss = onClose,
-        )
+        ) {
+            vm.formError?.let {
+                Text(
+                    it,
+                    style = T.Label,
+                    color = C.DangerText,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
     }
 }
 

@@ -89,6 +89,7 @@ class SettingsViewModel @Inject constructor(
 
     fun sendPasswordLink() {
         val email = user?.email ?: return
+        formError = null
         sendingLink = true
         viewModelScope.launch {
             auth.forgotPassword(email).fold(

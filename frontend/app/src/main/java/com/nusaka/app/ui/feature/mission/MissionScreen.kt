@@ -60,16 +60,20 @@ import com.nusaka.app.ui.common.shimmer
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewModel()) {
     LifecycleResumeEffect(Unit) { vm.load(); onPauseOrDispose { } }
     vm.message?.let {
         NusakaDialog(
-            title = "Misi",
+            title = if (vm.messageIsError) "Gagal" else "Misi",
             message = it,
-            icon = NusakaIcons.Gift,
-            confirmText = "Asyik!",
+            icon = if (vm.messageIsError) NusakaIcons.Close else NusakaIcons.Gift,
+            confirmText = if (vm.messageIsError) "Oke" else "Asyik!",
             onConfirm = vm::dismiss,
             onDismiss = vm::dismiss,
         )
@@ -157,7 +161,7 @@ private fun AllDone(gems: Int, resetsAt: Long?, onGoLearn: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("Semua misi hari ini beres!", style = T.H3, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Text("Kamu sudah klaim $gems permata dari misi harian. Misi baru muncul besok pukul 00.00.",
+        Text("Kamu sudah klaim $gems permata dari misi harian. Misi baru muncul besok pukul ${dailyResetTime()}.",
             style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center)
         resetsAt?.let {
             Spacer(Modifier.height(10.dp))
@@ -247,9 +251,14 @@ private fun RewardItem(icon: NusakaIcon, text: String, color: Color, tint: Color
 private fun iconFor(q: Quest): NusakaIcon = when {
     "STORIES" in q.code -> NusakaIcons.Story
     "PERFECT" in q.code -> NusakaIcons.Target
-    "XP" in q.code -> NusakaIcons.Energy
+    "XP" in q.code -> NusakaIcons.Xp
     else -> NusakaIcons.Book
 }
+
+private fun dailyResetTime(): String =
+    LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC)
+        .withZoneSameInstant(ZoneId.systemDefault()).toLocalTime()
+        .format(DateTimeFormatter.ofPattern("HH.mm"))
 
 private fun timeLeft(resetsAt: Long): String {
     val ms = (resetsAt - System.currentTimeMillis()).coerceAtLeast(0)

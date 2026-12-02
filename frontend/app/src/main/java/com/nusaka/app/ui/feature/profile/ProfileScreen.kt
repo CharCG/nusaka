@@ -37,6 +37,7 @@ import com.nusaka.app.ui.theme.NusakaType as T
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: ProfileViewModel = hiltViewModel()) {
     LifecycleResumeEffect(Unit) { vm.load(); onPauseOrDispose { } }
@@ -65,9 +66,13 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
                         style = T.Caption, color = C.TextSecondary, maxLines = 2,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Chip(LanguageNames.short(data.languageCode), C.PrimarySoft, C.SecondaryText)
                         data.rank?.let { Chip("Peringkat #$it", C.Subtle, C.TextPrimary) }
+                        if (user.streakFreeze > 0) Chip("Pembeku ${user.streakFreeze}", C.Subtle, C.TextPrimary)
                     }
                 }
             }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,17 +75,26 @@ fun GaruAnimated(
     playOnStart: GaruAction? = null,
     tapAction: GaruAction? = GaruAction.Jump,
 ) {
-    val clock = rememberInfiniteTransition(label = "garu").animateFloat(
-        initialValue = 0f, targetValue = 8f,
-        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart),
-        label = "clock",
-    )
+    val reduced = rememberReducedMotion()
+    val clock = if (reduced) {
+        remember { mutableFloatStateOf(0f) }
+    } else {
+        rememberInfiniteTransition(label = "garu").animateFloat(
+            initialValue = 0f, targetValue = 8f,
+            animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart),
+            label = "clock",
+        )
+    }
 
-    val idleIn = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { idleIn.animateTo(1f, tween(900, delayMillis = 100, easing = FastOutSlowInEasing)) }
+    val idleIn = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(reduced) {
+        if (reduced) idleIn.snapTo(1f)
+        else idleIn.animateTo(1f, tween(900, delayMillis = 100, easing = FastOutSlowInEasing))
+    }
 
     val blink = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reduced) {
+        if (reduced) { blink.snapTo(0f); return@LaunchedEffect }
         while (true) {
             delay(Random.nextLong(1800, 4200))
             repeat(if (Random.nextFloat() < 0.25f) 2 else 1) {
@@ -97,7 +107,8 @@ fun GaruAnimated(
 
     val lookX = remember { Animatable(0f) }
     val lookY = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reduced) {
+        if (reduced) { lookX.snapTo(0f); lookY.snapTo(0f); return@LaunchedEffect }
         val eyeSpring = spring<Float>(dampingRatio = 0.75f, stiffness = 260f)
         while (true) {
             delay(Random.nextLong(1400, 3400))
@@ -112,10 +123,11 @@ fun GaruAnimated(
     val progress = remember { Animatable(1f) }
     val weight = remember { Animatable(0f) }
     var current by remember { mutableStateOf<GaruAction?>(null) }
-    LaunchedEffect(Unit) {
-        playOnStart?.let { delay(350); controller.play(it) }
+    LaunchedEffect(reduced) {
+        if (!reduced) playOnStart?.let { delay(350); controller.play(it) }
     }
-    LaunchedEffect(controller.event) {
+    LaunchedEffect(controller.event, reduced) {
+        if (reduced) return@LaunchedEffect
         val (action, _) = controller.event ?: return@LaunchedEffect
         if (current != null) weight.animateTo(0f, tween(140))
         current = action

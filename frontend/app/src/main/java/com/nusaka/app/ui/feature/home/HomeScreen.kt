@@ -93,8 +93,12 @@ fun HomeScreen(
 
     vm.rewardMessage?.let {
         NusakaDialog(
-            title = "Hadiah", message = it, icon = NusakaIcons.Gift,
-            confirmText = "Oke", onConfirm = vm::dismissReward, onDismiss = vm::dismissReward,
+            title = if (vm.rewardIsError) "Gagal" else "Hadiah",
+            message = it,
+            icon = if (vm.rewardIsError) NusakaIcons.Close else NusakaIcons.Gift,
+            confirmText = "Oke",
+            onConfirm = vm::dismissReward,
+            onDismiss = vm::dismissReward,
         )
     }
     if (vm.dailyOffer) DailyRewardScreen(vm.dailyClaim, vm.claiming, onOpen = vm::claimDaily, onDone = vm::dismissDaily)
