@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -60,7 +61,7 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
         NusakaDialog(title = it.title, message = it.body, confirmText = "Oke", onConfirm = vm::dismiss, onDismiss = vm::dismiss)
     }
 
-    Column(Modifier.fillMaxSize().background(C.Page).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(C.Page).statusBarsPadding().navigationBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = D.ScreenMargin, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -86,7 +87,14 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
                             item(key = "h-$type") {
                                 Text(label, style = T.Label, color = C.TextSecondary, modifier = Modifier.padding(top = 12.dp))
                             }
-                            items(list, key = { it.id }) { item -> ShopRow(item, canBuy = gems >= item.price, onBuy = { vm.buy(item) }) }
+                            items(list, key = { it.id }) { item ->
+                                ShopRow(
+                                    item = item,
+                                    canBuy = gems >= item.price && vm.buyingId == null,
+                                    buying = vm.buyingId == item.id,
+                                    onBuy = { vm.buy(item) },
+                                )
+                            }
                         }
                     }
                 }
@@ -96,7 +104,7 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun ShopRow(item: ShopItem, canBuy: Boolean, onBuy: () -> Unit) {
+private fun ShopRow(item: ShopItem, canBuy: Boolean, buying: Boolean, onBuy: () -> Unit) {
     val (icon, soft) = when (item.type) {
         ShopItemType.ENERGY -> NusakaIcons.Energy to C.EnergySoft
         ShopItemType.GEMS -> NusakaIcons.Gem to C.GemSoft
@@ -113,7 +121,7 @@ private fun ShopRow(item: ShopItem, canBuy: Boolean, onBuy: () -> Unit) {
                 item.description?.let { Text(it, style = T.Caption, color = C.TextSecondary) }
             }
             Spacer(Modifier.width(12.dp))
-            PriceButton(item.price, canBuy, onBuy, Modifier.semantics {
+            PriceButton(item.price, canBuy, buying, onBuy, Modifier.semantics {
                 contentDescription = "Beli ${item.name} seharga ${item.price} permata"
             })
         }
@@ -121,9 +129,9 @@ private fun ShopRow(item: ShopItem, canBuy: Boolean, onBuy: () -> Unit) {
 }
 
 @Composable
-private fun PriceButton(price: Int, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) =
+private fun PriceButton(price: Int, enabled: Boolean, loading: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) =
     NusakaButton(
-        "$price", onClick = onClick, modifier = modifier, enabled = enabled, size = ButtonSize.Small,
+        "$price", onClick = onClick, modifier = modifier, enabled = enabled, loading = loading, size = ButtonSize.Small,
         leading = { NIcon(NusakaIcons.Gem, size = 16.dp, tint = if (enabled) C.TextPrimary else C.TextSecondary) },
     )
 

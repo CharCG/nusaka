@@ -1,6 +1,5 @@
 package com.nusaka.app.ui.feature.shop
 
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +13,7 @@ import com.nusaka.app.ui.common.UiState
 import com.nusaka.app.ui.common.toUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -28,20 +28,31 @@ class ShopViewModel @Inject constructor(
 ) : ViewModel() {
     var state by mutableStateOf<UiState<ShopData>>(UiState.Loading); private set
     var message by mutableStateOf<ShopMessage?>(null); private set
+    var buyingId by mutableStateOf<String?>(null); private set
 
     init { load() }
 
     fun load() = viewModelScope.launch {
-        val u = async { users.getProfile() }
-        val i = async { shop.getItems() }
-        state = u.await().map { user -> ShopData(user, i.await().getOrDefault(emptyList())) }.toUiState()
+        if (state !is UiState.Success) state = UiState.Loading
+        state = coroutineScope {
+            val u = async { users.getProfile() }
+            val i = async { shop.getItems() }
+            val userRes = u.await()
+            val itemsRes = i.await()
+            runCatching { ShopData(userRes.getOrThrow(), itemsRes.getOrThrow()) }.toUiState()
+        }
     }
 
-    fun buy(item: ShopItem) = viewModelScope.launch {
-        shop.purchase(item.id).fold(
-            onSuccess = { message = ShopMessage("Berhasil!", "Kamu membeli ${item.name}."); load() },
-            onFailure = { message = ShopMessage("Gagal membeli", it.message) },
-        )
+    fun buy(item: ShopItem) {
+        if (buyingId != null) return
+        buyingId = item.id
+        viewModelScope.launch {
+            shop.purchase(item.id).fold(
+                onSuccess = { message = ShopMessage("Berhasil!", "Kamu membeli ${item.name}."); load() },
+                onFailure = { message = ShopMessage("Gagal membeli", it.message) },
+            )
+            buyingId = null
+        }
     }
 
     fun dismiss() { message = null }
