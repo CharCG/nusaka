@@ -1,5 +1,7 @@
 package com.nusaka.app.data.fake
 
+import com.nusaka.app.data.local.LearningPrefsStore
+import com.nusaka.app.data.local.StoryLocalStore
 import com.nusaka.app.data.local.TokenStore
 import com.nusaka.app.domain.AuthException
 import com.nusaka.app.domain.AuthField
@@ -16,7 +18,12 @@ import javax.inject.Singleton
 
 private suspend fun fakeNetwork() = delay(400)
 
-class FakeAuthRepository @Inject constructor(private val tokenStore: TokenStore) : AuthRepository {
+class FakeAuthRepository @Inject constructor(
+    private val tokenStore: TokenStore,
+    private val storyLocalStore: StoryLocalStore,
+    private val learningPrefsStore: LearningPrefsStore,
+    private val reminders: ReminderScheduler,
+) : AuthRepository {
     override val isLoggedIn: Flow<Boolean> = tokenStore.token.map { it != null }
 
     override suspend fun login(email: String, password: String): Result<Unit> {
@@ -51,7 +58,12 @@ class FakeAuthRepository @Inject constructor(private val tokenStore: TokenStore)
         return Result.success(Unit)
     }
 
-    override suspend fun logout() = tokenStore.clearToken().let { }
+    override suspend fun logout() {
+        storyLocalStore.clearAll()
+        learningPrefsStore.disableReminder()
+        reminders.disable()
+        tokenStore.clearToken()
+    }
 }
 
 class FakeUserRepository @Inject constructor(private val db: FakeDatabase) : UserRepository {

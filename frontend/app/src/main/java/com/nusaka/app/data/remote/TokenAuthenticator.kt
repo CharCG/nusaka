@@ -35,26 +35,46 @@ class TokenAuthenticator @Inject constructor(
             val current = runBlocking { tokenStore.currentToken() } ?: return null
             if (current != sent) return response.request.withToken(current)
 
-            val refresh = runBlocking { tokenStore.currentRefreshToken() }
-            val pair = refresh?.let(::refresh)
-            if (pair == null) {
-                runBlocking { tokenStore.clearToken() }
-                return null
+            val refresh = runBlocking { tokenStore.currentRefreshToken() } ?: return null
+            when (val outcome = refresh(refresh)) {
+                is RefreshOutcome.Success -> {
+                    runBlocking { tokenStore.saveTokens(outcome.tokens.accessToken, outcome.tokens.refreshToken) }
+                    return response.request.withToken(outcome.tokens.accessToken)
+                }
+                RefreshOutcome.Rejected -> {
+                    runBlocking { tokenStore.clearToken() }
+                    return null
+                }
+                RefreshOutcome.TransientFailure -> return null
             }
-            runBlocking { tokenStore.saveTokens(pair.accessToken, pair.refreshToken) }
-            return response.request.withToken(pair.accessToken)
         }
     }
 
-    private fun refresh(refreshToken: String): TokenDto? = runCatching {
+    private sealed interface RefreshOutcome {
+        data class Success(val tokens: TokenDto) : RefreshOutcome
+        data object Rejected : RefreshOutcome
+        data object TransientFailure : RefreshOutcome
+    }
+
+    private fun refresh(refreshToken: String): RefreshOutcome = try {
         val body = json.encodeToString(RefreshRequest.serializer(), RefreshRequest(refreshToken))
             .toRequestBody("application/json".toMediaType())
         val request = Request.Builder().url(BuildConfig.BASE_URL + "auth/refresh").post(body).build()
         client.newCall(request).execute().use { r ->
-            if (!r.isSuccessful) return null
-            json.decodeFromString(ApiResponse.serializer(TokenDto.serializer()), r.body!!.string()).data
+            when {
+                r.code == 401 || r.code == 403 -> RefreshOutcome.Rejected
+                !r.isSuccessful -> RefreshOutcome.TransientFailure
+                else -> {
+                    val data = runCatching {
+                        json.decodeFromString(ApiResponse.serializer(TokenDto.serializer()), r.body!!.string()).data
+                    }.getOrNull()
+                    if (data != null) RefreshOutcome.Success(data) else RefreshOutcome.TransientFailure
+                }
+            }
         }
-    }.getOrNull()
+    } catch (_: Exception) {
+        RefreshOutcome.TransientFailure
+    }
 
     private fun Request.withToken(token: String) = newBuilder().header("Authorization", "Bearer $token").build()
 }

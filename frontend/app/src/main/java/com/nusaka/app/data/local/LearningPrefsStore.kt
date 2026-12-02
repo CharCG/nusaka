@@ -41,4 +41,8 @@ class LearningPrefsStore @Inject constructor(@ApplicationContext private val con
         p[reminderHour] = prefs.reminderHour
         p[reminderMinute] = prefs.reminderMinute
     }
+
+    suspend fun disableReminder() {
+        context.nusakaDataStore.edit { it[reminder] = false }
+    }
 }

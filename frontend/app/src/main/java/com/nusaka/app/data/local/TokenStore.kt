@@ -27,7 +27,7 @@ class TokenStore @Inject constructor(@ApplicationContext private val context: Co
     suspend fun saveToken(token: String) = context.nusakaDataStore.edit { it[tokenKey] = token }
     suspend fun saveTokens(access: String, refresh: String?) = context.nusakaDataStore.edit {
         it[tokenKey] = access
-        if (refresh != null) it[refreshKey] = refresh else it.remove(refreshKey)
+        if (refresh != null) it[refreshKey] = refresh
     }
     suspend fun clearToken() = context.nusakaDataStore.edit { it.remove(tokenKey); it.remove(refreshKey) }
     suspend fun setOnboardingDone() = context.nusakaDataStore.edit { it[onboardingKey] = true }
