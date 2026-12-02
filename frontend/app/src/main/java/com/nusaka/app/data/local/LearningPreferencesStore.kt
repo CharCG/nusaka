@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class LearningPrefsStore @Inject constructor(@ApplicationContext private val context: Context) {
+class LearningPreferencesStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val language = stringPreferencesKey("pref_language_code")
     private val goal = intPreferencesKey("pref_daily_goal_minutes")
     private val reminder = booleanPreferencesKey("pref_reminder_enabled")

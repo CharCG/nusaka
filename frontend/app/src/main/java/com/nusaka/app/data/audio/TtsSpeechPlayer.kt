@@ -2,14 +2,14 @@ package com.nusaka.app.data.audio
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
-import com.nusaka.app.domain.repository.StoryNarrator
+import com.nusaka.app.domain.repository.SpeechPlayer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class TtsStoryNarrator @Inject constructor(@ApplicationContext private val context: Context) : StoryNarrator {
+class TtsSpeechPlayer @Inject constructor(@ApplicationContext private val context: Context) : SpeechPlayer {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var pending: (() -> Unit)? = null

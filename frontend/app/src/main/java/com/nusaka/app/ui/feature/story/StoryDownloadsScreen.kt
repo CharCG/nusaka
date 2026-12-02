@@ -3,16 +3,6 @@ package com.nusaka.app.ui.feature.story
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,34 +22,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.nusaka.app.domain.model.DownloadedStory
-import com.nusaka.app.domain.repository.ConnectivityMonitor
-import com.nusaka.app.domain.repository.StoryRepository
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import javax.inject.Inject
-
-@HiltViewModel
-class StoryDownloadsViewModel @Inject constructor(
-    private val repo: StoryRepository,
-    network: ConnectivityMonitor,
-) : ViewModel() {
-    val downloads = repo.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val online = network.isOnline.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-    var confirmRemove by mutableStateOf<DownloadedStory?>(null); private set
-
-    fun askRemove(story: DownloadedStory?) { confirmRemove = story }
-    fun remove(story: DownloadedStory) = viewModelScope.launch { confirmRemove = null; repo.removeDownload(story.id) }
-}
 
 @Composable
 fun StoryDownloadsScreen(onBack: () -> Unit, onRead: (String) -> Unit, vm: StoryDownloadsViewModel = hiltViewModel()) {
