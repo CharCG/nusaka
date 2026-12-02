@@ -71,6 +71,8 @@ class LessonViewModel @Inject constructor(
     private val queue = ArrayDeque<Exercise>()
     private val submitted = mutableListOf<SubmittedAnswer>()
     private var correctCount = 0
+    private var resolvedCount = 0
+    private var mistakesCount = 0
     private var startedAt = 0L
 
     private var before: User? = null
@@ -140,8 +142,9 @@ class LessonViewModel @Inject constructor(
 
     fun begin() {
         val s = session ?: return
+        playing = null
         queue.clear(); queue.addAll(s.exercises)
-        submitted.clear(); missed.clear(); correctCount = 0; combo = 0
+        submitted.clear(); missed.clear(); correctCount = 0; resolvedCount = 0; mistakesCount = 0; combo = 0
         startedAt = System.currentTimeMillis()
         showCurrent()
     }
@@ -152,7 +155,7 @@ class LessonViewModel @Inject constructor(
     private fun showCurrent() {
         val total = session?.exercises?.size ?: return
         val current = queue.firstOrNull() ?: return finish()
-        playing = PlayingState(current, correctCount / total.toFloat(), (playing?.step ?: 0) + 1,
+        playing = PlayingState(current, resolvedCount / total.toFloat(), (playing?.step ?: 0) + 1,
             retry = current.id in missed, combo = combo)
         phase = LessonPhase.Playing
     }
@@ -162,12 +165,22 @@ class LessonViewModel @Inject constructor(
         if (p.feedback != null) return
         val ok = AnswerChecker.isCorrect(p.current, answer)
         submitted += SubmittedAnswer(p.current.id, answer)
-        if (ok) correctCount++
         queue.removeFirst()
-        if (!ok) { queue.addLast(p.current); missed += p.current.id }
+        if (ok) {
+            correctCount++
+            resolvedCount++
+        } else {
+            mistakesCount++
+            if (!p.retry) {
+                queue.addLast(p.current)
+                missed += p.current.id
+            } else {
+                resolvedCount++
+            }
+        }
         combo = if (ok) combo + 1 else 0
         val total = session?.exercises?.size ?: 1
-        playing = p.copy(feedback = ok, progress = correctCount / total.toFloat(), combo = combo)
+        playing = p.copy(feedback = ok, progress = resolvedCount / total.toFloat(), combo = combo)
     }
 
     fun next() = showCurrent()
@@ -183,7 +196,7 @@ class LessonViewModel @Inject constructor(
         finishFailed = false
         phase = LessonPhase.Submitting
         viewModelScope.launch {
-            learning.finishLesson(s.attemptId, mistakes = submitted.size - s.exercises.size).fold(
+            learning.finishLesson(s.attemptId, mistakes = mistakesCount).fold(
                 onSuccess = { r -> afterFinish(s, r) },
                 onFailure = {
                     finishFailed = true
@@ -199,7 +212,7 @@ class LessonViewModel @Inject constructor(
         val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
         val path = async { code?.let { learning.getPath(it).getOrNull() } }
         result = r
-        accuracy = if (submitted.isEmpty()) 100 else (s.exercises.size * 100) / submitted.size
+        accuracy = if (submitted.isEmpty()) 100 else (correctCount * 100) / submitted.size
         durationMs = System.currentTimeMillis() - startedAt
         xpEarned = r.xpEarned
 
