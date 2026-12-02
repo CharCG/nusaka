@@ -1,0 +1,71 @@
+package com.nusaka.app.data.repository
+
+import com.nusaka.app.data.local.StoryLocalStore
+import com.nusaka.app.domain.model.DownloadedStory
+import com.nusaka.app.domain.model.NoConnectionException
+import com.nusaka.app.domain.model.Story
+import com.nusaka.app.domain.model.StoryCompletion
+import com.nusaka.app.domain.model.StoryContent
+import com.nusaka.app.domain.model.StoryDownload
+import com.nusaka.app.domain.repository.ConnectivityMonitor
+import com.nusaka.app.domain.repository.StoryRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+
+class StoryRepositoryImpl(
+    private val source: StorySource,
+    private val local: StoryLocalStore,
+    private val network: ConnectivityMonitor,
+) : StoryRepository {
+    private var known: Map<String, Story> = emptyMap()
+
+    private fun <T> offline(): Result<T> = Result.failure(NoConnectionException())
+
+    override suspend fun getStories(): Result<List<Story>> {
+        if (!network.isOnlineNow()) return offline()
+        val pages = local.lastReadPages.first()
+        return source.getStories().map { list ->
+            list.map { s ->
+                val download = local.sizeOf(s.id)?.let { StoryDownload(it, local.savedAt(s.id) ?: 0L) }
+                s.copy(
+                    lastReadPage = pages[s.id],
+                    download = download,
+                    isUnlocked = s.isUnlocked || download != null,
+                )
+            }.also { known = it.associateBy(Story::id) }
+        }
+    }
+
+    override suspend fun getStoryPages(storyId: String): Result<StoryContent> {
+        local.load(storyId)?.let { return Result.success(it) }
+        if (!network.isOnlineNow()) return offline()
+        return source.getStoryPages(storyId).map { it.withListInfo() }
+    }
+
+    private fun StoryContent.withListInfo(): StoryContent {
+        val s = known[id] ?: return this
+        return copy(
+            languageCode = languageCode.ifBlank { s.languageCode },
+            languageName = languageName.ifBlank { s.languageName },
+        )
+    }
+
+    override suspend fun unlockStory(storyId: String): Result<Unit> =
+        if (!network.isOnlineNow()) offline() else source.unlockStory(storyId)
+
+    override suspend fun completeStory(storyId: String): Result<StoryCompletion> =
+        if (!network.isOnlineNow()) offline() else source.completeStory(storyId)
+
+    override suspend fun saveLastReadPage(storyId: String, page: Int) = local.saveLastReadPage(storyId, page)
+
+    override suspend fun getLastReadPage(storyId: String): Int? = local.lastReadPages.first()[storyId]
+
+    override val downloads: Flow<List<DownloadedStory>> = local.downloads
+
+    override suspend fun download(storyId: String): Result<Unit> {
+        if (!network.isOnlineNow()) return offline()
+        return source.getStoryPages(storyId).mapCatching { local.save(it.withListInfo()) }
+    }
+
+    override suspend fun removeDownload(storyId: String) = local.remove(storyId)
+}
