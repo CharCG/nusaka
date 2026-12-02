@@ -108,7 +108,7 @@ fun LeaderboardScreen(vm: LeaderboardViewModel = hiltViewModel()) {
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = D.BottomNavClearance + if (me != null) 96.dp else 16.dp),
             ) {
-                item(key = "header") { Header(vm.total) }
+                item(key = "header") { Header() }
                 if (podium) item(key = "podium") { Podium(top) }
                 items(rest, key = { "row-${it.userId}" }) { RankRow(it) }
                 item(key = "footer") { Footer(vm.loadingMore, vm.moreFailed, vm.hasNext, vm.total, onRetry = vm::loadMore) }
@@ -127,15 +127,9 @@ fun LeaderboardScreen(vm: LeaderboardViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Header(total: Int) {
+private fun Header() {
     Column(Modifier.fillMaxWidth().padding(start = D.ScreenMargin, end = D.ScreenMargin, top = 20.dp, bottom = 4.dp)) {
         Text("Peringkat", style = T.H2, modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.height(4.dp))
-        Text(
-            if (total > 0) "${formatNumber(total)} pelajar Nusaka, diurutkan dari total XP sejak bergabung."
-            else "Pelajar Nusaka, diurutkan dari total XP sejak bergabung.",
-            style = T.Body, color = C.TextSecondary,
-        )
     }
 }
 
@@ -334,8 +328,6 @@ private fun LeaderboardSkeleton() {
     ) {
         Spacer(Modifier.height(20.dp))
         SkeletonBlock(Modifier.width(150.dp).height(32.dp))
-        Spacer(Modifier.height(8.dp))
-        SkeletonBlock(Modifier.fillMaxWidth(0.8f).height(14.dp))
         Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             listOf(60 to 80, 76 to 104, 60 to 64).forEach { (avatar, step) ->
