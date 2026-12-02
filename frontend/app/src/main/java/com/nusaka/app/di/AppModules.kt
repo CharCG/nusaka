@@ -34,7 +34,9 @@ object NetworkModule {
     fun provideOkHttp(authInterceptor: AuthInterceptor, authenticator: TokenAuthenticator): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
         .authenticator(authenticator)
-        .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
+        .addInterceptor(HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+        })
         .build()
 
     @Provides @Singleton
@@ -88,5 +90,5 @@ object RepositoryModule {
     fun reminders(impl: WorkManagerReminderScheduler): ReminderScheduler = impl
 
     @Provides @Singleton
-    fun leaderboard(f: Provider<FakeLeaderboardRepository>, r: Provider<RemoteLeaderboardRepository>): LeaderboardRepository = f.get()
+    fun leaderboard(f: Provider<FakeLeaderboardRepository>, r: Provider<RemoteLeaderboardRepository>): LeaderboardRepository = if (fake) f.get() else r.get()
 }
