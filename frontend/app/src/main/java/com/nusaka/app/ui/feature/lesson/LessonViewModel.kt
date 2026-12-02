@@ -77,10 +77,12 @@ class LessonViewModel @Inject constructor(
     private var unitDoneBefore = false
     private var showStreak = false
     private var showUnit = false
+    private var finishFailed = false
 
     init { start() }
 
     fun start() = viewModelScope.launch {
+        finishFailed = false
         phase = LessonPhase.Loading; error = null
         coroutineScope {
             val profile = async { users.getProfile().getOrNull() }
@@ -118,7 +120,8 @@ class LessonViewModel @Inject constructor(
     private suspend fun loadRefill() {
         val u = users.getProfile().getOrNull()
         energy = u?.stats?.energy ?: 0; gems = u?.stats?.gems ?: 0
-        refill = shop.getItems().getOrNull()?.filter { it.type == ShopItemType.ENERGY }?.maxByOrNull { it.amount }
+        val packs = shop.getItems().getOrNull()?.filter { it.type == ShopItemType.ENERGY }.orEmpty()
+        refill = packs.filter { it.price <= gems }.minByOrNull { it.price } ?: packs.minByOrNull { it.price }
         phase = LessonPhase.NoEnergy
     }
 
@@ -170,13 +173,22 @@ class LessonViewModel @Inject constructor(
 
     fun speak(text: String) = narrator.speak(text)
 
+    fun retry() {
+        if (finishFailed) finish() else start()
+    }
+
     private fun finish() {
         val s = session ?: return
+        finishFailed = false
         phase = LessonPhase.Submitting
         viewModelScope.launch {
             learning.finishLesson(s.attemptId, mistakes = submitted.size - s.exercises.size).fold(
                 onSuccess = { r -> afterFinish(s, r) },
-                onFailure = { error = it.message ?: "Gagal menyimpan hasil"; phase = LessonPhase.Error },
+                onFailure = {
+                    finishFailed = true
+                    error = it.message ?: "Gagal menyimpan hasil"
+                    phase = LessonPhase.Error
+                },
             )
         }
     }

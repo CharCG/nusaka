@@ -61,7 +61,7 @@ fun LessonScreen(onClose: () -> Unit, onOpenShop: () -> Unit, vm: LessonViewMode
             LessonPhase.Loading, LessonPhase.Submitting -> LessonLoading(if (phase == LessonPhase.Submitting) "Menyimpan hasilmu…" else "Garu sedang menyiapkan pelajaranmu…")
             LessonPhase.Error -> Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 NusakaIconButton(NusakaIcons.Close, "Tutup", onClose, Modifier.padding(start = 8.dp, top = 8.dp))
-                ErrorBox(vm.error ?: "Terjadi kesalahan", onRetry = { vm.start() })
+                ErrorBox(vm.error ?: "Terjadi kesalahan", onRetry = { vm.retry() })
             }
             LessonPhase.NoEnergy -> NoEnergyView(vm, onClose, onOpenShop)
             LessonPhase.Playing -> vm.playing?.let { PlayingView(it, vm, onQuit = { confirmQuit = true }) }
@@ -103,19 +103,20 @@ private fun PlayingView(s: PlayingState, vm: LessonViewModel, onQuit: () -> Unit
         }
 
         AnimatedContent(
-            targetState = s.step,
+            targetState = s,
+            contentKey = { it.step },
             transitionSpec = {
                 (slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260))) togetherWith
                     (slideOutHorizontally(tween(200)) { -it / 5 } + fadeOut(tween(160)))
             },
             label = "lesson-step",
             modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { _ ->
+        ) { state ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(start = D.ScreenMargin, end = D.ScreenMargin, top = 24.dp, bottom = 24.dp),
             ) {
-                if (s.retry) {
+                if (state.retry) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
                         NIcon(NusakaIcons.Replay10, size = 16.dp, tint = C.DangerText)
                         Spacer(Modifier.width(6.dp))
@@ -123,14 +124,14 @@ private fun PlayingView(s: PlayingState, vm: LessonViewModel, onQuit: () -> Unit
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.current.prompt, style = T.H3, modifier = Modifier.weight(1f).semantics { heading() })
-                    spokenWord(s.current.prompt)?.let { w ->
+                    Text(state.current.prompt, style = T.H3, modifier = Modifier.weight(1f).semantics { heading() })
+                    spokenWord(state.current.prompt)?.let { w ->
                         NusakaIconButton(NusakaIcons.Volume, "Dengarkan \"$w\"", { vm.speak(w) }, tint = C.SecondaryText)
                     }
                 }
                 Spacer(Modifier.height(20.dp))
 
-                s.current.sourceText()?.let { source ->
+                state.current.sourceText()?.let { source ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         GaruAnimated(Modifier.size(88.dp), controller = garu, tapAction = GaruAction.Jump)
                         Spacer(Modifier.width(8.dp))
@@ -140,10 +141,10 @@ private fun PlayingView(s: PlayingState, vm: LessonViewModel, onQuit: () -> Unit
                     Spacer(Modifier.height(20.dp))
                 }
 
-                val locked = s.feedback != null
-                key(s.step) {
-                    when (val ex = s.current) {
-                        is Exercise.MultipleChoice -> MultipleChoiceInput(ex, locked, s.feedback) { answer = it }
+                val locked = state.feedback != null
+                key(state.step) {
+                    when (val ex = state.current) {
+                        is Exercise.MultipleChoice -> MultipleChoiceInput(ex, locked, state.feedback) { answer = it }
                         is Exercise.Translation -> TextInput(locked) { answer = it }
                         is Exercise.FillBlank -> TextInput(locked) { answer = it }
                         is Exercise.WordOrder -> WordOrderInput(ex, locked) { answer = it }
