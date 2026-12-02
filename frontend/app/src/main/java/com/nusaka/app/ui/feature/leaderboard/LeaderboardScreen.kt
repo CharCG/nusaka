@@ -128,7 +128,7 @@ fun LeaderboardScreen(vm: LeaderboardViewModel = hiltViewModel()) {
 
 @Composable
 private fun Header() {
-    Column(Modifier.fillMaxWidth().padding(start = D.ScreenMargin, end = D.ScreenMargin, top = 20.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = D.ScreenMargin, vertical = D.ScreenMargin)) {
         Text("Peringkat", style = T.H2, modifier = Modifier.semantics { heading() })
     }
 }
@@ -142,7 +142,7 @@ private val Bronze = Medal(C.Secondary, C.SecondaryDepth, 64.dp)
 @Composable
 private fun Podium(top: List<LeaderboardEntry>) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = D.ScreenMargin).padding(top = 20.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = D.ScreenMargin).padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -326,9 +326,9 @@ private fun LeaderboardSkeleton() {
             .padding(horizontal = D.ScreenMargin)
             .semantics { contentDescription = "Memuat peringkat" },
     ) {
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(D.ScreenMargin))
         SkeletonBlock(Modifier.width(150.dp).height(32.dp))
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(D.ScreenMargin))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             listOf(60 to 80, 76 to 104, 60 to 64).forEach { (avatar, step) ->
                 Column(
