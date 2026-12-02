@@ -1,6 +1,9 @@
 package com.nusaka.app.data.repository
 
 import com.nusaka.app.data.local.StoryLocalStore
+import com.nusaka.app.data.remote.ApiService
+import com.nusaka.app.data.remote.safeApiCall
+import com.nusaka.app.data.remote.toDomain
 import com.nusaka.app.domain.model.DownloadedStory
 import com.nusaka.app.domain.model.NoConnectionException
 import com.nusaka.app.domain.model.Story
@@ -11,9 +14,12 @@ import com.nusaka.app.domain.repository.ConnectivityMonitor
 import com.nusaka.app.domain.repository.StoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class StoryRepositoryImpl(
-    private val source: StorySource,
+@Singleton
+class StoryRepositoryImpl @Inject constructor(
+    private val api: ApiService,
     private val local: StoryLocalStore,
     private val network: ConnectivityMonitor,
 ) : StoryRepository {
@@ -24,22 +30,26 @@ class StoryRepositoryImpl(
     override suspend fun getStories(): Result<List<Story>> {
         if (!network.isOnlineNow()) return offline()
         val pages = local.lastReadPages.first()
-        return source.getStories().map { list ->
-            list.map { s ->
-                val download = local.sizeOf(s.id)?.let { StoryDownload(it, local.savedAt(s.id) ?: 0L) }
-                s.copy(
-                    lastReadPage = pages[s.id],
-                    download = download,
-                    isUnlocked = s.isUnlocked || download != null,
-                )
-            }.also { known = it.associateBy(Story::id) }
-        }
+        return safeApiCall({ api.getStories() }) { l -> l.orEmpty().map { it.toDomain() } }
+            .inIndonesian()
+            .map { list ->
+                list.map { s ->
+                    val download = local.sizeOf(s.id)?.let { StoryDownload(it, local.savedAt(s.id) ?: 0L) }
+                    s.copy(
+                        lastReadPage = pages[s.id],
+                        download = download,
+                        isUnlocked = s.isUnlocked || download != null,
+                    )
+                }.also { known = it.associateBy(Story::id) }
+            }
     }
 
     override suspend fun getStoryPages(storyId: String): Result<StoryContent> {
         local.load(storyId)?.let { return Result.success(it) }
         if (!network.isOnlineNow()) return offline()
-        return source.getStoryPages(storyId).map { it.withListInfo() }
+        return safeApiCall({ api.getStoryPages(storyId) }) { it!!.toDomain() }
+            .inIndonesian()
+            .map { it.withListInfo() }
     }
 
     private fun StoryContent.withListInfo(): StoryContent {
@@ -51,10 +61,14 @@ class StoryRepositoryImpl(
     }
 
     override suspend fun unlockStory(storyId: String): Result<Unit> =
-        if (!network.isOnlineNow()) offline() else source.unlockStory(storyId)
+        if (!network.isOnlineNow()) offline()
+        else safeApiCall({ api.unlockStory(storyId) }) { }.inIndonesian()
 
     override suspend fun completeStory(storyId: String): Result<StoryCompletion> =
-        if (!network.isOnlineNow()) offline() else source.completeStory(storyId)
+        if (!network.isOnlineNow()) offline()
+        else safeApiCall({ api.completeStory(storyId) }) { d ->
+            StoryCompletion(xpReward = d!!.xpReward, firstCompletion = d.firstCompletion, totalXp = d.stats.xp)
+        }.inIndonesian()
 
     override suspend fun saveLastReadPage(storyId: String, page: Int) = local.saveLastReadPage(storyId, page)
 
@@ -64,7 +78,9 @@ class StoryRepositoryImpl(
 
     override suspend fun download(storyId: String): Result<Unit> {
         if (!network.isOnlineNow()) return offline()
-        return source.getStoryPages(storyId).mapCatching { local.save(it.withListInfo()) }
+        return safeApiCall({ api.getStoryPages(storyId) }) { it!!.toDomain() }
+            .inIndonesian()
+            .mapCatching { local.save(it.withListInfo()) }
     }
 
     override suspend fun removeDownload(storyId: String) = local.remove(storyId)
