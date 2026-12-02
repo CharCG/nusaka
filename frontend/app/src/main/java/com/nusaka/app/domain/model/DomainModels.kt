@@ -206,12 +206,15 @@ data class LeaderboardPage(val entries: List<LeaderboardEntry>, val page: Int, v
 
 enum class QuestPeriod { DAILY, WEEKLY }
 
+enum class QuestMetric { LESSONS_COMPLETED, PERFECT_LESSONS_COMPLETED, STORIES_COMPLETED, XP_EARNED }
+
 data class Quest(
     val id: String,
     val code: String,
     val name: String,
     val description: String?,
     val period: QuestPeriod,
+    val metric: QuestMetric = QuestMetric.LESSONS_COMPLETED,
     val target: Int,
     val progress: Int,
     val rewardXp: Int,

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.nusaka.app.domain.model.Quest
+import com.nusaka.app.domain.model.QuestMetric
 import com.nusaka.app.domain.model.QuestPeriod
 import com.nusaka.app.ui.common.ButtonSize
 import com.nusaka.app.ui.common.ButtonStyle
@@ -248,11 +249,11 @@ private fun RewardItem(icon: NusakaIcon, text: String, color: Color, tint: Color
     }
 }
 
-private fun iconFor(q: Quest): NusakaIcon = when {
-    "STORIES" in q.code -> NusakaIcons.Story
-    "PERFECT" in q.code -> NusakaIcons.Target
-    "XP" in q.code -> NusakaIcons.Xp
-    else -> NusakaIcons.Book
+private fun iconFor(q: Quest): NusakaIcon = when (q.metric) {
+    QuestMetric.STORIES_COMPLETED -> NusakaIcons.Story
+    QuestMetric.PERFECT_LESSONS_COMPLETED -> NusakaIcons.Target
+    QuestMetric.XP_EARNED -> NusakaIcons.Xp
+    QuestMetric.LESSONS_COMPLETED -> NusakaIcons.Book
 }
 
 private fun dailyResetTime(): String =
