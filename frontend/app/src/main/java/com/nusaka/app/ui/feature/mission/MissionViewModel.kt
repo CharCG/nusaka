@@ -18,6 +18,7 @@ class MissionViewModel @Inject constructor(private val quests: QuestRepository) 
     var state by mutableStateOf<UiState<List<Quest>>>(UiState.Loading); private set
     var claiming by mutableStateOf<String?>(null); private set
     var message by mutableStateOf<String?>(null); private set
+    var messageIsError by mutableStateOf(false); private set
 
     fun load() = viewModelScope.launch {
         if (state !is UiState.Success) state = UiState.Loading
@@ -29,15 +30,15 @@ class MissionViewModel @Inject constructor(private val quests: QuestRepository) 
         claiming = quest.id
         viewModelScope.launch {
             quests.claim(quest.id).fold(
-                onSuccess = { message = rewardText(quest) },
-                onFailure = { message = it.message },
+                onSuccess = { messageIsError = false; message = rewardText(quest) },
+                onFailure = { messageIsError = true; message = it.message },
             )
             state = quests.getQuests().toUiState()
             claiming = null
         }
     }
 
-    fun dismiss() { message = null }
+    fun dismiss() { message = null; messageIsError = false }
 
     private fun rewardText(q: Quest): String = buildList {
         if (q.rewardGems > 0) add("${q.rewardGems} permata")

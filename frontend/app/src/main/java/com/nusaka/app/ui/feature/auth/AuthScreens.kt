@@ -238,7 +238,7 @@ private fun ComingSoonDialog(what: String?, onDismiss: () -> Unit) {
     if (what == null) return
     NusakaDialog(
         title = "Segera hadir",
-        message = "$what sedang kami siapkan. Untuk sekarang, pakai email dulu, ya!",
+        message = "$what sedang kami siapkan.",
         icon = NusakaIcons.Celebrate,
         confirmText = "Oke",
         onConfirm = onDismiss,
