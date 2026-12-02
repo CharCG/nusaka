@@ -125,6 +125,7 @@ data class LeaderboardEntryDto(
     val name: String,
     val description: String? = null,
     val period: String,
+    val metric: String = "",
     val target: Int,
     val rewardXp: Int = 0,
     val rewardGems: Int = 0,
