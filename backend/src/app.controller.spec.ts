@@ -11,4 +11,13 @@ describe('AppController', () => {
 
     appController = app.get<AppController>(AppController);
   });
+
+  describe('checkHealth', () => {
+    it('returns ok status and ISO timestamp', () => {
+      const result = appController.checkHealth();
+
+      expect(result.status).toBe('ok');
+      expect(Number.isNaN(Date.parse(result.timestamp))).toBe(false);
+    });
+  });
 });
