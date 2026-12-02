@@ -1,6 +1,5 @@
 package com.nusaka.app.ui.common
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -11,7 +10,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,9 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -512,20 +507,6 @@ fun NusakaCard(
     modifier = modifier, color = color, depthColor = depthColor, shape = RoundedCornerShape(radius),
     border = border?.let { BorderStroke(2.dp, it) }, onClick = onClick, content = content,
 )
-
-@SuppressLint("DiscouragedApi")
-@Composable
-fun AssetImage(name: String, fallbackEmoji: String, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit) {
-    val context = LocalContext.current
-    val id = remember(name) { context.resources.getIdentifier(name, "drawable", context.packageName) }
-    if (id != 0) {
-        Image(painterResource(id), contentDescription = null, modifier = modifier, contentScale = contentScale)
-    } else {
-        BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-            Text(fallbackEmoji, fontSize = (maxWidth.value * 0.55f).coerceAtLeast(16f).sp)
-        }
-    }
-}
 
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
