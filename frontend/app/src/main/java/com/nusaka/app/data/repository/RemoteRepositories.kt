@@ -1,5 +1,7 @@
 package com.nusaka.app.data.repository
 
+import com.nusaka.app.data.local.LearningPrefsStore
+import com.nusaka.app.data.local.StoryLocalStore
 import com.nusaka.app.data.local.TokenStore
 import com.nusaka.app.data.remote.*
 import com.nusaka.app.data.remote.dto.*
@@ -16,6 +18,9 @@ private fun requestId() = UUID.randomUUID().toString()
 class RemoteAuthRepository @Inject constructor(
     private val api: ApiService,
     private val tokenStore: TokenStore,
+    private val storyLocalStore: StoryLocalStore,
+    private val learningPrefsStore: LearningPrefsStore,
+    private val reminders: ReminderScheduler,
 ) : AuthRepository {
     override val isLoggedIn: Flow<Boolean> = tokenStore.token.map { it != null }
 
@@ -37,6 +42,9 @@ class RemoteAuthRepository @Inject constructor(
 
     override suspend fun logout() {
         tokenStore.currentRefreshToken()?.let { r -> runCatching { api.logout(RefreshRequest(r)) } }
+        storyLocalStore.clearAll()
+        learningPrefsStore.disableReminder()
+        reminders.disable()
         tokenStore.clearToken()
     }
 }

@@ -63,6 +63,16 @@ class StoryLocalStore @Inject constructor(@ApplicationContext private val contex
         version.value++
     }
 
+    suspend fun clearAll() {
+        withContext(Dispatchers.IO) {
+            dir.listFiles { f -> f.extension == "json" }?.forEach { it.delete() }
+        }
+        context.nusakaDataStore.edit { p ->
+            p.asMap().keys.filter { it.name.startsWith("story_page_") }.forEach { p.remove(it) }
+        }
+        version.value++
+    }
+
     val downloads: Flow<List<DownloadedStory>> = combine(version, lastReadPages) { _, pages ->
         withContext(Dispatchers.IO) {
             (dir.listFiles { f -> f.extension == "json" } ?: emptyArray())
