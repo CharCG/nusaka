@@ -110,9 +110,6 @@ internal fun StoryPreviewSheet(
                     "Buka cerita (${story.unlockPrice})", onClick = onUnlock, loading = unlocking,
                     leading = { NIcon(NusakaIcons.Gem, size = 20.dp, tint = C.Gem) },
                 )
-                Spacer(Modifier.height(8.dp))
-                Text("Pakai permata untuk membuka cerita ini selamanya.", style = T.Caption, color = C.TextSecondary,
-                    modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NusakaButton(if (story.isInProgress) "Lanjut baca" else "Baca cerita", onClick = onRead, modifier = Modifier.weight(1f))
