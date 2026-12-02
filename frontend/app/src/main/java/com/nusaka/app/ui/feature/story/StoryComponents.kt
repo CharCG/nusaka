@@ -1,61 +1,30 @@
 package com.nusaka.app.ui.feature.story
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nusaka.app.R
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
-
-internal fun storyCoverRes(title: String): Int? = when (title.lowercase().filter { it.isLetter() }) {
-    "malinkundang" -> R.drawable.cover_malin_kundang
-    "timunmas" -> R.drawable.cover_timun_mas
-    "sangkuriang" -> R.drawable.cover_sangkuriang
-    "rorojonggrang" -> R.drawable.cover_roro_jonggrang
-    "isiapselem" -> R.drawable.cover_i_siap_selem
-    "keongmas" -> R.drawable.cover_keong_mas
-    "lutungkasarung" -> R.drawable.cover_lutung_kasarung
-    else -> null
-}
-
-internal fun storyPageArt(title: String, page: Int): Int? {
-    if (page <= 1) return storyCoverRes(title)
-    return when (title.lowercase().filter { it.isLetter() } to page) {
-        "malinkundang" to 2 -> R.drawable.page_malin_kundang_2
-        "malinkundang" to 3 -> R.drawable.page_malin_kundang_3
-        "malinkundang" to 4 -> R.drawable.page_malin_kundang_4
-        "timunmas" to 2 -> R.drawable.page_timun_mas_2
-        "timunmas" to 3 -> R.drawable.page_timun_mas_3
-        "timunmas" to 4 -> R.drawable.page_timun_mas_4
-        "sangkuriang" to 2 -> R.drawable.page_sangkuriang_2
-        "sangkuriang" to 3 -> R.drawable.page_sangkuriang_3
-        "rorojonggrang" to 2 -> R.drawable.page_roro_jonggrang_2
-        "rorojonggrang" to 3 -> R.drawable.page_roro_jonggrang_3
-        "isiapselem" to 2 -> R.drawable.page_i_siap_selem_2
-        "isiapselem" to 3 -> R.drawable.page_i_siap_selem_3
-        "keongmas" to 2 -> R.drawable.page_keong_mas_2
-        "keongmas" to 3 -> R.drawable.page_keong_mas_3
-        "keongmas" to 4 -> R.drawable.page_keong_mas_4
-        "lutungkasarung" to 2 -> R.drawable.page_lutung_kasarung_2
-        "lutungkasarung" to 3 -> R.drawable.page_lutung_kasarung_3
-        else -> null
-    }
-}
 
 internal fun formatBytes(bytes: Long): String = when {
     bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000f).replace('.', ',')
@@ -69,13 +38,16 @@ internal fun StoryCover(
     garuSize: Dp = 120.dp,
     warm: Boolean = false,
     animated: Boolean = true,
-    title: String? = null,
+    imageUrl: String? = null,
 ) {
-    title?.let(::storyCoverRes)?.let { art ->
-        Image(
-            painterResource(art), contentDescription = null,
+    var failed by remember(imageUrl) { mutableStateOf(false) }
+    if (!imageUrl.isNullOrBlank() && !failed) {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current).data(imageUrl).crossfade(true).build(),
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
+            onError = { failed = true },
             modifier = modifier.clip(RoundedCornerShape(D.RadiusLg)),
         )
         return

@@ -569,6 +569,7 @@ async function seedStories() {
   const stories = [
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000001',
+      slug: 'malin-kundang',
       languageCode: 'min',
       title: 'Malin Kundang',
       description: 'Anak nelayan miskin yang merantau dan menjadi kaya, tetapi malu mengakui ibunya sendiri.',
@@ -581,6 +582,7 @@ async function seedStories() {
     },
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000002',
+      slug: 'timun-mas',
       languageCode: 'jav',
       title: 'Timun Mas',
       description: 'Gadis pemberani yang lolos dari raksasa dengan empat bungkusan ajaib.',
@@ -593,6 +595,7 @@ async function seedStories() {
     },
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000003',
+      slug: 'sangkuriang',
       languageCode: 'sun',
       title: 'Sangkuriang',
       description: 'Asal-usul Gunung Tangkuban Perahu dari tanah Pasundan.',
@@ -604,6 +607,7 @@ async function seedStories() {
     },
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000004',
+      slug: 'roro-jonggrang',
       languageCode: 'jav',
       title: 'Roro Jonggrang',
       description: 'Seribu candi dalam semalam dan putri yang menjadi arca di Prambanan.',
@@ -615,6 +619,7 @@ async function seedStories() {
     },
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000005',
+      slug: 'i-siap-selem',
       languageCode: 'ban',
       title: 'I Siap Selem',
       description: 'Induk ayam hitam yang cerdik menyelamatkan anak-anaknya dari kucing jahat.',
@@ -626,6 +631,7 @@ async function seedStories() {
     },
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000006',
+      slug: 'keong-mas',
       languageCode: 'jav',
       title: 'Keong Mas',
       description: 'Putri yang dikutuk menjadi keong emas dan ditemukan seorang nenek baik hati.',
@@ -638,6 +644,7 @@ async function seedStories() {
     },
     {
       id: '8c17f03a-9241-4e8d-a6d4-000000000007',
+      slug: 'lutung-kasarung',
       languageCode: 'sun',
       title: 'Lutung Kasarung',
       description: 'Pangeran berwujud lutung yang setia membantu Purbasari merebut haknya.',
@@ -661,23 +668,28 @@ async function seedStories() {
       throw new Error(`Language '${storyData.languageCode}' not found`);
     }
 
+    const coverImageUrl = `https://picsum.photos/seed/nusaka-${storyData.slug}-cover/600/800`;
+
     const story = await prisma.story.upsert({
       where: { id: storyData.id },
       update: {
         languageId,
         title: storyData.title,
         description: storyData.description,
+        coverImageUrl,
       },
       create: {
         id: storyData.id,
         languageId,
         title: storyData.title,
         description: storyData.description,
+        coverImageUrl,
       },
     });
 
     for (const [index, content] of storyData.pages.entries()) {
       const order = index + 1;
+      const imageUrl = `https://picsum.photos/seed/nusaka-${storyData.slug}-p${order}/800/600`;
 
       await prisma.storyPage.upsert({
         where: {
@@ -686,11 +698,12 @@ async function seedStories() {
             order,
           },
         },
-        update: { content },
+        update: { content, imageUrl },
         create: {
           storyId: story.id,
           order,
           content,
+          imageUrl,
         },
       });
     }

@@ -3,7 +3,6 @@ package com.nusaka.app.ui.feature.story
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +51,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.nusaka.app.domain.model.StoryContent
 import com.nusaka.app.domain.model.StoryPage
 import com.nusaka.app.ui.common.*
@@ -129,7 +130,7 @@ private fun ReaderContent(story: StoryContent, vm: StoryReaderViewModel, onBack:
                 languageName = story.languageName,
                 languageCode = story.languageCode,
                 onWord = { vm.speakWord(it, story.languageCode) },
-                title = story.title,
+                coverImageUrl = story.coverImageUrl,
                 index = i,
             )
         }
@@ -170,7 +171,7 @@ private fun StoryPageContent(
     pageOffset: () -> Float,
     page: StoryPage,
     textSize: Int,
-    title: String,
+    coverImageUrl: String?,
     index: Int,
     languageName: String,
     languageCode: String,
@@ -188,7 +189,7 @@ private fun StoryPageContent(
             .verticalScroll(rememberScrollState()).padding(horizontal = D.ScreenMargin, vertical = 16.dp),
     ) {
         if (index == 0) {
-            StoryCover(Modifier.fillMaxWidth().aspectRatio(4f / 3f), garuSize = 140.dp, title = title)
+            StoryCover(Modifier.fillMaxWidth().aspectRatio(4f / 3f), garuSize = 140.dp, imageUrl = page.imageUrl ?: coverImageUrl)
             Spacer(Modifier.height(16.dp))
             Row(
                 Modifier.clip(CircleShape).background(C.PrimarySoft).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -200,18 +201,24 @@ private fun StoryPageContent(
             }
             Spacer(Modifier.height(14.dp))
         } else {
-            storyPageArt(title, index + 1)?.let { art ->
-                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(D.RadiusLg))) {
-                    Image(
-                        painterResource(art), contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = 1.12f; scaleY = 1.12f
-                            translationX = pageOffset() * this.size.width * 0.18f
-                        },
-                    )
+            val pageImageUrl = page.imageUrl
+            if (!pageImageUrl.isNullOrBlank()) {
+                var failed by remember(pageImageUrl) { mutableStateOf(false) }
+                if (!failed) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(D.RadiusLg))) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current).data(pageImageUrl).crossfade(true).build(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            onError = { failed = true },
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                scaleX = 1.12f; scaleY = 1.12f
+                                translationX = pageOffset() * this.size.width * 0.18f
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
             }
             Text("Halaman ${index + 1}", style = T.CaptionBold, color = C.SecondaryText)
             Spacer(Modifier.height(10.dp))
@@ -277,7 +284,7 @@ private fun StoryCompletionContent(story: StoryContent, vm: StoryReaderViewModel
                 verticalArrangement = Arrangement.Center,
             ) {
                 Box(contentAlignment = Alignment.BottomEnd) {
-                    StoryCover(Modifier.width(170.dp).aspectRatio(0.78f), garuSize = 140.dp, title = story.title)
+                    StoryCover(Modifier.width(170.dp).aspectRatio(0.78f), garuSize = 140.dp, imageUrl = story.coverImageUrl)
                     Box(
                         Modifier.offset(x = 12.dp, y = 12.dp).size(52.dp).clip(CircleShape).background(C.SuccessStrong)
                             .border(4.dp, C.PrimarySoft, CircleShape),

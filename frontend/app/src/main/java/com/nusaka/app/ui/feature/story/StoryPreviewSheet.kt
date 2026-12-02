@@ -1,7 +1,6 @@
 package com.nusaka.app.ui.feature.story
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Box
@@ -17,18 +16,24 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.nusaka.app.domain.model.Story
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.common.NusakaProgressBar
@@ -171,20 +176,29 @@ private fun DownloadButton(story: Story, downloading: Boolean, onDownload: () ->
 
 @Composable
 private fun CoverPreview(story: Story) {
-    val art = storyCoverRes(story.title)
-    if (art == null) { StoryCover(Modifier.fillMaxWidth().height(230.dp), garuSize = 130.dp); return }
+    val url = story.coverImageUrl
+    var failed by remember(url) { mutableStateOf(false) }
+    if (url.isNullOrBlank() || failed) {
+        StoryCover(Modifier.fillMaxWidth().height(230.dp), garuSize = 130.dp)
+        return
+    }
+    val model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build()
     Box(
         Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(D.RadiusLg)).background(C.PrimarySoft),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painterResource(art), contentDescription = null,
+        AsyncImage(
+            model = model,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
+            onError = { failed = true },
             modifier = Modifier.matchParentSize().blur(28.dp).alpha(0.6f),
         )
-        Image(
-            painterResource(art), contentDescription = null,
+        AsyncImage(
+            model = model,
+            contentDescription = null,
             contentScale = ContentScale.Fit,
+            onError = { failed = true },
             modifier = Modifier
                 .padding(vertical = 16.dp)
                 .fillMaxHeight()

@@ -77,13 +77,15 @@ data class FinishLessonDto(
 @Serializable
 data class StoryDto(
     val id: String, val title: String, val description: String? = null,
+    val coverImageUrl: String? = null,
     val language: StoryLanguageDto, val pageCount: Int, val unlockPrice: Int,
     val isUnlocked: Boolean, val isCompleted: Boolean,
 )
-@Serializable data class StoryPageDto(val id: String, val order: Int, val content: String)
+@Serializable data class StoryPageDto(val id: String, val order: Int, val content: String, val imageUrl: String? = null)
 @Serializable
 data class StoryPagesDto(
     val id: String, val title: String, val pages: List<StoryPageDto>,
+    val coverImageUrl: String? = null,
     val language: StoryLanguageDto? = null,
 )
 @Serializable data class StoryXpDto(val xp: Int)

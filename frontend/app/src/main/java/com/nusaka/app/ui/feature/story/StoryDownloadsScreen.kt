@@ -1,6 +1,5 @@
 package com.nusaka.app.ui.feature.story
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -23,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.nusaka.app.domain.model.DownloadedStory
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
@@ -97,11 +98,19 @@ private fun DownloadRow(story: DownloadedStory, onOpen: () -> Unit, onRemove: ()
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(D.RadiusMd)).background(C.Primary), contentAlignment = Alignment.Center) {
-                val art = storyCoverRes(story.title)
-                if (art != null) Image(
-                    painterResource(art), contentDescription = null,
-                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                ) else NIcon(NusakaIcons.Book, size = 24.dp, tint = C.TextPrimary)
+                val url = story.coverImageUrl
+                var failed by remember(url) { mutableStateOf(false) }
+                if (!url.isNullOrBlank() && !failed) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onError = { failed = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    NIcon(NusakaIcons.Book, size = 24.dp, tint = C.TextPrimary)
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

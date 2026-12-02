@@ -52,13 +52,13 @@ fun ExerciseDto.toDomain(): Exercise {
 }
 
 fun StoryDto.toDomain() = Story(
-    id, title, description, language.code, language.name, pageCount, unlockPrice, isUnlocked, isCompleted,
+    id, title, description, coverImageUrl, language.code, language.name, pageCount, unlockPrice, isUnlocked, isCompleted,
 )
 
 fun StoryPagesDto.toDomain() = StoryContent(
-    id = id, title = title,
+    id = id, title = title, coverImageUrl = coverImageUrl,
     languageCode = language?.code.orEmpty(), languageName = language?.name.orEmpty(),
-    pages = pages.sortedBy { it.order }.map { p -> StoryPage(p.id, p.order, p.content) },
+    pages = pages.sortedBy { it.order }.map { p -> StoryPage(p.id, p.order, p.content, p.imageUrl) },
 )
 
 fun ShopItemDto.toDomain() = ShopItem(
