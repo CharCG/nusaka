@@ -13,11 +13,8 @@ export class QuestsService {
     const dailyPeriod = getQuestPeriod(QuestPeriod.DAILY, now);
     const weeklyPeriod = getQuestPeriod(QuestPeriod.WEEKLY, now);
 
-    const userQuests = await this.ensureAssignedQuests(
-      this.prismaService,
-      userId,
-      dailyPeriod.start,
-      weeklyPeriod.start,
+    const userQuests = this.capQuestsByPeriod(
+      await this.ensureAssignedQuests(this.prismaService, userId, dailyPeriod.start, weeklyPeriod.start),
     );
 
     return userQuests.map((userQuest) => {
@@ -251,5 +248,39 @@ export class QuestsService {
     });
 
     return findAssignedQuests();
+  }
+
+  private capQuestsByPeriod<
+    T extends { progress: number; claimedAt: Date | null; quest: { period: QuestPeriod; target: number } },
+  >(userQuests: T[]): T[] {
+    const capPeriod = (period: QuestPeriod): T[] => {
+      const rows = userQuests.filter((item) => item.quest.period === period);
+      const limit = QUEST_LIMIT_BY_PERIOD[period];
+
+      if (rows.length <= limit) {
+        return rows;
+      }
+
+      return [...rows]
+        .sort((a, b) => {
+          const claimedDiff = Number(b.claimedAt != null) - Number(a.claimedAt != null);
+          if (claimedDiff !== 0) {
+            return claimedDiff;
+          }
+
+          const completedDiff =
+            Number(b.progress >= b.quest.target) - Number(a.progress >= a.quest.target);
+          if (completedDiff !== 0) {
+            return completedDiff;
+          }
+
+          const aRatio = Math.min(a.progress, a.quest.target) / Math.max(a.quest.target, 1);
+          const bRatio = Math.min(b.progress, b.quest.target) / Math.max(b.quest.target, 1);
+          return bRatio - aRatio;
+        })
+        .slice(0, limit);
+    };
+
+    return [...capPeriod(QuestPeriod.DAILY), ...capPeriod(QuestPeriod.WEEKLY)];
   }
 }
