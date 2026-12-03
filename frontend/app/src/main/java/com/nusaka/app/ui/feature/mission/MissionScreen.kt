@@ -101,13 +101,14 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
 
 @Composable
 private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
+    val ready = q.isCompleted && !q.isClaimed
     DepthSurface(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         color = C.Xp,
         depthColor = C.XpDepth,
         shape = RoundedCornerShape(D.RadiusLg),
     ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Misi Mingguan",
@@ -117,8 +118,8 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                 )
                 q.resetsAt?.let { ResetTimer(it, tint = C.OnColor.copy(alpha = 0.9f)) }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         q.name,
                         style = T.H4,
@@ -126,6 +127,7 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    QuestProgressTrack(q, onDark = true)
                     Box(
                         Modifier.clip(CircleShape).background(C.Surface)
                             .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -133,11 +135,18 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                         QuestRewards(q)
                     }
                 }
-                Spacer(Modifier.width(6.dp))
-                GaruWithFlag(Modifier.size(116.dp))
+                Spacer(Modifier.width(8.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    GaruWithFlag(Modifier.size(if (ready) 88.dp else 108.dp))
+                    when {
+                        ready -> ClaimButton(claiming, onClaim, style = ButtonStyle.Primary)
+                        q.isClaimed -> ClaimedBadge(onDark = true)
+                    }
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            QuestProgressRow(q, claiming, onClaim, onDark = true)
         }
     }
 }
@@ -167,25 +176,34 @@ private fun AllDone(gems: Int, onGoLearn: () -> Unit) {
 
 @Composable
 private fun DailyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
+    val ready = q.isCompleted && !q.isClaimed
     NusakaCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                q.name,
-                style = T.BodyBold,
-                color = if (q.isClaimed) C.TextSecondary else C.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            QuestProgressRow(q, claiming, onClaim, onDark = false)
-            QuestRewards(q)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    q.name,
+                    style = T.BodyBold,
+                    color = if (q.isClaimed) C.TextSecondary else C.TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                QuestProgressTrack(q, onDark = false)
+                QuestRewards(q)
+            }
+            when {
+                ready -> { Spacer(Modifier.width(12.dp)); ClaimButton(claiming, onClaim) }
+                q.isClaimed -> { Spacer(Modifier.width(10.dp)); ClaimedBadge() }
+            }
         }
     }
 }
 
 @Composable
-private fun QuestProgressRow(q: Quest, claiming: Boolean, onClaim: () -> Unit, onDark: Boolean = false) {
-    val ready = q.isCompleted && !q.isClaimed
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun QuestProgressTrack(q: Quest, onDark: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         QuestProgressBar(
             progress = q.progress,
             target = q.target,
@@ -203,16 +221,6 @@ private fun QuestProgressRow(q: Quest, claiming: Boolean, onClaim: () -> Unit, o
             style = T.CaptionBold,
             color = if (onDark) C.OnColor else C.TextSecondary,
         )
-        when {
-            ready -> {
-                Spacer(Modifier.width(10.dp))
-                ClaimButton(claiming, onClaim, style = if (onDark) ButtonStyle.Primary else ButtonStyle.Success)
-            }
-            q.isClaimed -> {
-                Spacer(Modifier.width(10.dp))
-                ClaimedBadge(onDark = onDark)
-            }
-        }
     }
 }
 
@@ -266,7 +274,7 @@ private fun ClaimedBadge(onDark: Boolean = false) {
 @Composable
 private fun QuestRewards(q: Quest) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) {
             contentDescription = "Hadiah: " + listOfNotNull(
@@ -308,7 +316,7 @@ private fun MissionSkeleton() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SkeletonBlock(Modifier.width(90.dp).height(32.dp))
-        SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth().height(184.dp), RoundedCornerShape(D.RadiusLg))
+        SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth().height(156.dp), RoundedCornerShape(D.RadiusLg))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SkeletonBlock(Modifier.width(120.dp).height(22.dp))
             Spacer(Modifier.weight(1f))
