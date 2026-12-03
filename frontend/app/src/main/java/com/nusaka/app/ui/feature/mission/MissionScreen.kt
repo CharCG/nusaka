@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.nusaka.app.domain.model.Quest
-import com.nusaka.app.domain.model.QuestMetric
 import com.nusaka.app.domain.model.QuestPeriod
 import com.nusaka.app.ui.common.ButtonSize
 import com.nusaka.app.ui.common.ButtonStyle
@@ -102,7 +101,6 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
 
 @Composable
 private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
-    val ready = q.isCompleted && !q.isClaimed
     DepthSurface(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         color = C.Xp,
@@ -111,8 +109,16 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("MINGGUAN", style = T.CaptionBold, color = C.OnColor.copy(alpha = 0.85f))
+                Text(
+                    "Misi Mingguan",
+                    style = T.Label,
+                    color = C.OnColor.copy(alpha = 0.9f),
+                    modifier = Modifier.weight(1f),
+                )
+                q.resetsAt?.let { ResetTimer(it, tint = C.OnColor.copy(alpha = 0.9f)) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         q.name,
                         style = T.H4,
@@ -121,38 +127,17 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Box(
-                        Modifier.padding(top = 4.dp).clip(CircleShape).background(C.Surface)
+                        Modifier.clip(CircleShape).background(C.Surface)
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
                         QuestRewards(q)
                     }
                 }
-                Spacer(Modifier.width(8.dp))
-                GaruWithFlag(Modifier.size(88.dp))
+                Spacer(Modifier.width(6.dp))
+                GaruWithFlag(Modifier.size(116.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            QuestProgressBar(
-                progress = q.progress,
-                target = q.target,
-                track = C.OnColor.copy(alpha = 0.28f),
-                fill = if (q.isCompleted) C.Success else C.Primary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("${q.progress}/${q.target}", style = T.CaptionBold, color = C.OnColor)
-                    q.resetsAt?.let { ResetTimer(it, tint = C.OnColor.copy(alpha = 0.9f)) }
-                }
-                when {
-                    ready -> ClaimButton(claiming, onClaim, style = ButtonStyle.Primary)
-                    q.isClaimed -> ClaimedBadge(onDark = true)
-                }
-            }
+            Spacer(Modifier.height(10.dp))
+            QuestProgressRow(q, claiming, onClaim, onDark = true)
         }
     }
 }
@@ -182,48 +167,52 @@ private fun AllDone(gems: Int, onGoLearn: () -> Unit) {
 
 @Composable
 private fun DailyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
-    val ready = q.isCompleted && !q.isClaimed
     NusakaCard(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            QuestIconBadge(q)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    q.name,
-                    style = T.BodyBold,
-                    color = if (q.isClaimed) C.TextSecondary else C.TextPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    QuestProgressBar(
-                        progress = q.progress,
-                        target = q.target,
-                        track = C.Border,
-                        fill = if (q.isCompleted) C.SuccessStrong else C.Primary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("${q.progress}/${q.target}", style = T.CaptionBold, color = C.TextSecondary)
-                }
-                QuestRewards(q)
-            }
-            when {
-                ready -> { Spacer(Modifier.width(12.dp)); ClaimButton(claiming, onClaim) }
-                q.isClaimed -> { Spacer(Modifier.width(10.dp)); ClaimedBadge() }
-            }
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                q.name,
+                style = T.BodyBold,
+                color = if (q.isClaimed) C.TextSecondary else C.TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            QuestProgressRow(q, claiming, onClaim, onDark = false)
+            QuestRewards(q)
         }
     }
 }
 
 @Composable
-private fun QuestIconBadge(q: Quest) {
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(if (q.isCompleted) C.Success else C.PrimarySoft),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (q.isCompleted) NIcon(NusakaIcons.Check, size = 22.dp, tint = C.SuccessStrong)
-        else NIcon(iconFor(q), size = 22.dp)
+private fun QuestProgressRow(q: Quest, claiming: Boolean, onClaim: () -> Unit, onDark: Boolean = false) {
+    val ready = q.isCompleted && !q.isClaimed
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        QuestProgressBar(
+            progress = q.progress,
+            target = q.target,
+            track = if (onDark) C.OnColor.copy(alpha = 0.28f) else C.Border,
+            fill = when {
+                onDark && q.isCompleted -> C.Success
+                !onDark && q.isCompleted -> C.SuccessStrong
+                else -> C.Primary
+            },
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "${q.progress}/${q.target}",
+            style = T.CaptionBold,
+            color = if (onDark) C.OnColor else C.TextSecondary,
+        )
+        when {
+            ready -> {
+                Spacer(Modifier.width(10.dp))
+                ClaimButton(claiming, onClaim, style = if (onDark) ButtonStyle.Primary else ButtonStyle.Success)
+            }
+            q.isClaimed -> {
+                Spacer(Modifier.width(10.dp))
+                ClaimedBadge(onDark = onDark)
+            }
+        }
     }
 }
 
@@ -302,13 +291,6 @@ private fun RewardItem(icon: NusakaIcon, text: String, color: Color, tint: Color
     }
 }
 
-private fun iconFor(q: Quest): NusakaIcon = when (q.metric) {
-    QuestMetric.STORIES_COMPLETED -> NusakaIcons.Story
-    QuestMetric.PERFECT_LESSONS_COMPLETED -> NusakaIcons.Target
-    QuestMetric.XP_EARNED -> NusakaIcons.Xp
-    QuestMetric.LESSONS_COMPLETED -> NusakaIcons.Book
-}
-
 private fun timeLeft(resetsAt: Long): String {
     val ms = (resetsAt - System.currentTimeMillis()).coerceAtLeast(0)
     val hours = ms / 3_600_000
@@ -326,24 +308,20 @@ private fun MissionSkeleton() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SkeletonBlock(Modifier.width(90.dp).height(32.dp))
-        SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth().height(156.dp), RoundedCornerShape(D.RadiusLg))
+        SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth().height(184.dp), RoundedCornerShape(D.RadiusLg))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SkeletonBlock(Modifier.width(120.dp).height(22.dp))
             Spacer(Modifier.weight(1f))
             SkeletonBlock(Modifier.width(76.dp).height(16.dp))
         }
         repeat(3) {
-            Row(
+            Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(D.RadiusLg)).background(C.Subtle.copy(alpha = 0.45f)).padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SkeletonBlock(Modifier.size(44.dp), CircleShape)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBlock(Modifier.fillMaxWidth(0.65f).height(16.dp))
-                    SkeletonBlock(Modifier.fillMaxWidth().height(10.dp), CircleShape)
-                    SkeletonBlock(Modifier.width(90.dp).height(12.dp))
-                }
+                SkeletonBlock(Modifier.fillMaxWidth(0.65f).height(16.dp))
+                SkeletonBlock(Modifier.fillMaxWidth().height(10.dp), CircleShape)
+                SkeletonBlock(Modifier.width(90.dp).height(12.dp))
             }
         }
     }

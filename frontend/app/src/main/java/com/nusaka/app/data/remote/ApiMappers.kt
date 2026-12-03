@@ -70,7 +70,6 @@ fun ShopItemDto.toDomain() = ShopItem(
 fun QuestDto.toDomain() = Quest(
     id = id, code = code, name = name, description = description,
     period = if (period == "WEEKLY") QuestPeriod.WEEKLY else QuestPeriod.DAILY,
-    metric = runCatching { QuestMetric.valueOf(metric) }.getOrDefault(QuestMetric.LESSONS_COMPLETED),
     target = target, progress = progress.coerceAtMost(target),
     rewardXp = rewardXp, rewardGems = rewardGems, rewardEnergy = rewardEnergy,
     isCompleted = isCompleted, isClaimed = isClaimed,
