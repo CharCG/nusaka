@@ -5,6 +5,7 @@ object AuthRules {
     private val email = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""")
     const val PASSWORD_MIN = 8
     const val PASSWORD_MAX = 128
+    const val OTP_LENGTH = 6
 
     fun usernameError(v: String): String? = when {
         v.isBlank() -> "Isi nama pengguna"
@@ -28,8 +29,14 @@ object AuthRules {
         v.length > PASSWORD_MAX -> "Maksimal $PASSWORD_MAX karakter"
         else -> null
     }
+
+    fun otpError(v: String): String? = when {
+        v.isBlank() -> "Masukkan kode OTP 6 digit"
+        v.length != OTP_LENGTH || !v.all(Char::isDigit) -> "Kode OTP harus 6 angka"
+        else -> null
+    }
 }
 
-enum class AuthField { USERNAME, EMAIL, PASSWORD, TOKEN }
+enum class AuthField { USERNAME, EMAIL, PASSWORD, OTP, TOKEN }
 
 class AuthException(message: String, val field: AuthField? = null) : Exception(message)

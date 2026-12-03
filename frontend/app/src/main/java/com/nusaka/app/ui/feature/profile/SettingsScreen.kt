@@ -42,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nusaka.app.BuildConfig
 import com.nusaka.app.domain.model.DailyGoal
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
@@ -51,7 +52,11 @@ import kotlinx.coroutines.delay
 private enum class Sheet { Profile, Password, Language, Goal, Time, Logout }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenResetOtp: (String, PasswordResetChallenge) -> Unit,
+    vm: SettingsViewModel = hiltViewModel(),
+) {
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var pendingTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -92,7 +97,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     Divider()
                     InfoRow("Email", user?.email)
                     Divider()
-                    NavRow("Kata sandi", "Ubah lewat email") { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Password } }
+                    NavRow("Kata sandi", "Ubah dengan OTP email") { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Password } }
                 }
                 Group("Belajar") {
                     val langName = vm.languages.firstOrNull { it.code == prefs.languageCode }?.name
@@ -129,7 +134,10 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
 
     when (sheet) {
         Sheet.Profile -> user?.let { ProfileDialog(it.nickname.orEmpty(), it.username, vm) { sheet = null } }
-        Sheet.Password -> PasswordDialog(vm, user?.email.orEmpty()) { sheet = null }
+        Sheet.Password -> PasswordDialog(vm, user?.email.orEmpty(), onClose = { sheet = null }, onSent = { mail, challenge ->
+            sheet = null
+            onOpenResetOtp(mail, challenge)
+        })
         Sheet.Language -> ChoiceDialog(
             title = "Bahasa yang dipelajari",
             options = vm.languages.map { it.code to languageLabel(it.name, it.code) },
@@ -252,31 +260,29 @@ private fun ProfileDialog(nickname: String, username: String, vm: SettingsViewMo
 }
 
 @Composable
-private fun PasswordDialog(vm: SettingsViewModel, email: String, onClose: () -> Unit) {
-    val sent = vm.linkSentTo
-    if (sent != null) {
-        NusakaDialog(
-            title = "Cek emailmu", icon = NusakaIcons.Mail,
-            message = "Tautan untuk membuat kata sandi baru sudah dikirim ke $sent. Tautannya berlaku sebentar, jadi segera dibuka ya.",
-            confirmText = "Oke", onConfirm = { vm.linkSentTo = null; onClose() }, onDismiss = { vm.linkSentTo = null; onClose() },
-        )
-    } else {
-        NusakaDialog(
-            title = "Ubah kata sandi", icon = NusakaIcons.Mail,
-            message = "Garu akan mengirim tautan ke $email. Buka tautannya untuk membuat kata sandi baru.",
-            confirmText = if (vm.sendingLink) "Mengirim…" else "Kirim tautan",
-            onConfirm = { if (!vm.sendingLink) vm.sendPasswordLink() },
-            dismissText = "Batal", onDismiss = onClose,
-        ) {
-            vm.formError?.let {
-                Text(
-                    it,
-                    style = T.Label,
-                    color = C.DangerText,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
+private fun PasswordDialog(
+    vm: SettingsViewModel,
+    email: String,
+    onClose: () -> Unit,
+    onSent: (String, PasswordResetChallenge) -> Unit,
+) {
+    NusakaDialog(
+        title = "Ubah kata sandi",
+        icon = NusakaIcons.Mail,
+        message = "Garu akan mengirim kode OTP 6 digit ke $email untuk mengubah kata sandi.",
+        confirmText = if (vm.sendingOtp) "Mengirim…" else "Kirim kode",
+        onConfirm = { if (!vm.sendingOtp) vm.sendPasswordOtp(onSent) },
+        dismissText = "Batal",
+        onDismiss = onClose,
+    ) {
+        vm.formError?.let {
+            Text(
+                it,
+                style = T.Label,
+                color = C.DangerText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
 }

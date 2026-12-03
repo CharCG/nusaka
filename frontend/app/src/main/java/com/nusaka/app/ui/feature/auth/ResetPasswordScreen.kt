@@ -22,7 +22,7 @@ import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaType as T
 
 @Composable
-fun ResetPasswordScreen(onDone: () -> Unit, onRequestNewLink: () -> Unit, vm: ResetPasswordViewModel = hiltViewModel()) {
+fun ResetPasswordScreen(onDone: () -> Unit, onRequestNewCode: () -> Unit, vm: ResetPasswordViewModel = hiltViewModel()) {
     val s = vm.state
     when (s.step) {
         ResetStep.Done -> ResultLayout(
@@ -31,10 +31,10 @@ fun ResetPasswordScreen(onDone: () -> Unit, onRequestNewLink: () -> Unit, vm: Re
             primary = "Masuk sekarang" to onDone,
         ) { GaruWithFlag(Modifier.size(200.dp)) }
 
-        ResetStep.LinkExpired -> ResultLayout(
-            title = "Tautannya sudah kedaluwarsa",
-            body = "Tautan atur ulang hanya berlaku 30 menit dan sekali pakai. Minta tautan baru, ya.",
-            primary = "Minta tautan baru" to onRequestNewLink,
+        ResetStep.TokenExpired -> ResultLayout(
+            title = "Sesi atur ulang kedaluwarsa",
+            body = "Sesi atur ulang kata sandi sudah kedaluwarsa atau sudah dipakai. Minta kode OTP baru, ya.",
+            primary = "Minta kode baru" to onRequestNewCode,
             secondary = "Kembali ke Masuk" to onDone,
         ) { GaruAnimated(Modifier.size(160.dp), playOnStart = GaruAction.Sad, tapAction = GaruAction.Sad) }
 
