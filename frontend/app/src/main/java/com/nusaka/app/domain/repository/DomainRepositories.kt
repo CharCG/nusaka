@@ -7,7 +7,8 @@ interface AuthRepository {
     val isLoggedIn: Flow<Boolean>
     suspend fun login(email: String, password: String): Result<Unit>
     suspend fun register(username: String, nickname: String?, email: String, password: String): Result<Unit>
-    suspend fun forgotPassword(email: String): Result<Unit>
+    suspend fun forgotPassword(email: String): Result<PasswordResetChallenge>
+    suspend fun verifyResetOtp(email: String, otp: String): Result<String>
     suspend fun resetPassword(token: String, password: String): Result<Unit>
     suspend fun logout()
 }

@@ -14,7 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class ResetStep { Form, LinkExpired, Done }
+enum class ResetStep { Form, TokenExpired, Done }
 
 data class ResetState(
     val password: String = "",
@@ -33,7 +33,7 @@ class ResetPasswordViewModel @Inject constructor(
     private val auth: AuthRepository,
 ) : ViewModel() {
     private val token: String = savedStateHandle.get<String>("token").orEmpty()
-    var state by mutableStateOf(ResetState(step = if (token.isBlank()) ResetStep.LinkExpired else ResetStep.Form)); private set
+    var state by mutableStateOf(ResetState(step = if (token.isBlank()) ResetStep.TokenExpired else ResetStep.Form)); private set
 
     fun onPassword(v: String) { state = state.copy(password = v, passwordError = null, formError = null) }
     fun onConfirm(v: String) { state = state.copy(confirm = v, confirmError = null, formError = null) }
@@ -59,7 +59,7 @@ class ResetPasswordViewModel @Inject constructor(
                 onFailure = {
                     val e = it as? AuthException
                     state = when (e?.field) {
-                        AuthField.TOKEN -> state.copy(loading = false, step = ResetStep.LinkExpired)
+                        AuthField.TOKEN -> state.copy(loading = false, step = ResetStep.TokenExpired)
                         AuthField.PASSWORD -> state.copy(loading = false, passwordError = e.message, attempt = state.attempt + 1)
                         else -> state.copy(loading = false, formError = it.message, attempt = state.attempt + 1)
                     }

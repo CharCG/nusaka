@@ -8,7 +8,8 @@ interface ApiService {
     @POST("auth/login") suspend fun login(@Body body: LoginRequest): ApiResponse<TokenDto>
     @POST("auth/logout") suspend fun logout(@Body body: RefreshRequest): ApiResponse<JsonElement>
     @POST("auth/register") suspend fun register(@Body body: RegisterRequest): ApiResponse<JsonElement>
-    @POST("auth/forgot-password") suspend fun forgotPassword(@Body body: ForgotPasswordRequest): ApiResponse<JsonElement>
+    @POST("auth/forgot-password") suspend fun forgotPassword(@Body body: ForgotPasswordRequest): ApiResponse<ForgotPasswordResponseDto>
+    @POST("auth/verify-reset-otp") suspend fun verifyResetOtp(@Body body: VerifyResetOtpRequest): ApiResponse<VerifyResetOtpResponseDto>
     @POST("auth/reset-password") suspend fun resetPassword(@Body body: ResetPasswordRequest): ApiResponse<JsonElement>
 
     @GET("users/me") suspend fun getProfile(): ApiResponse<UserDto>

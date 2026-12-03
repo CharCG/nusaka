@@ -9,6 +9,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.nusaka.app.domain.AuthField
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import com.nusaka.app.ui.common.GaruRelaxed
 import com.nusaka.app.ui.common.NusakaButton
 import com.nusaka.app.ui.common.NusakaIcons
@@ -17,7 +18,11 @@ import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaType as T
 
 @Composable
-fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (email: String) -> Unit, vm: ForgotPasswordViewModel = hiltViewModel()) {
+fun ForgotPasswordScreen(
+    onBack: () -> Unit,
+    onSent: (email: String, challenge: PasswordResetChallenge) -> Unit,
+    vm: ForgotPasswordViewModel = hiltViewModel(),
+) {
     val s = vm.state
     val email = remember { FocusRequester() }
     val focus = LocalFocusManager.current
@@ -30,7 +35,7 @@ fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (email: String) -> Unit, vm
         onBack = onBack,
         mascot = { GaruRelaxed(it) },
     ) {
-        Text("Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.", style = T.Body, color = C.TextSecondary)
+        Text("Masukkan email akunmu. Kami kirim kode OTP 6 digit untuk membuat kata sandi baru.", style = T.Body, color = C.TextSecondary)
         FormErrorBanner(s.errors.form)
         NusakaTextField(
             "Email", s.email, vm::onEmail, placeholder = "Masukkan email", error = s.errors[AuthField.EMAIL],
@@ -38,6 +43,6 @@ fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (email: String) -> Unit, vm
             imeAction = ImeAction.Send, onImeAction = submit,
             focusRequester = email, onFocusLost = vm::blurEmail,
         )
-        NusakaButton("Kirim tautan", onClick = submit, loading = s.loading)
+        NusakaButton("Kirim kode", onClick = submit, loading = s.loading)
     }
 }

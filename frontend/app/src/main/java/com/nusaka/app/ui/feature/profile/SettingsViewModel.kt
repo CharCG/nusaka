@@ -11,6 +11,7 @@ import com.nusaka.app.domain.AuthRules
 import com.nusaka.app.domain.model.DailyGoal
 import com.nusaka.app.domain.model.Language
 import com.nusaka.app.domain.model.LearningPreferences
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import com.nusaka.app.domain.model.User
 import com.nusaka.app.domain.repository.AuthRepository
 import com.nusaka.app.domain.repository.LearningRepository
@@ -43,8 +44,7 @@ class SettingsViewModel @Inject constructor(
     var formError by mutableStateOf<String?>(null); private set
     var notice by mutableStateOf<String?>(null)
 
-    var sendingLink by mutableStateOf(false); private set
-    var linkSentTo by mutableStateOf<String?>(null)
+    var sendingOtp by mutableStateOf(false); private set
 
     init { load() }
 
@@ -87,16 +87,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun sendPasswordLink() {
+    fun sendPasswordOtp(onSent: (String, PasswordResetChallenge) -> Unit) {
         val email = user?.email ?: return
         formError = null
-        sendingLink = true
+        sendingOtp = true
         viewModelScope.launch {
             auth.forgotPassword(email).fold(
-                onSuccess = { linkSentTo = email },
+                onSuccess = { challenge -> onSent(email, challenge) },
                 onFailure = { formError = it.message },
             )
-            sendingLink = false
+            sendingOtp = false
         }
     }
 

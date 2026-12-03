@@ -12,16 +12,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
-import androidx.navigation.navDeepLink
 import com.nusaka.app.ui.common.NavItem
 import com.nusaka.app.ui.common.NusakaBottomNav
 import com.nusaka.app.ui.common.NusakaIcon
 import com.nusaka.app.ui.common.NusakaIcons
-import com.nusaka.app.ui.feature.auth.CheckEmailScreen
 import com.nusaka.app.ui.feature.auth.ForgotPasswordScreen
 import com.nusaka.app.ui.feature.auth.LoginScreen
 import com.nusaka.app.ui.feature.auth.RegisterScreen
 import com.nusaka.app.ui.feature.auth.ResetPasswordScreen
+import com.nusaka.app.ui.feature.auth.VerifyResetOtpScreen
 import com.nusaka.app.ui.feature.home.HomeScreen
 import com.nusaka.app.ui.feature.leaderboard.LeaderboardScreen
 import com.nusaka.app.ui.feature.lesson.LessonScreen
@@ -45,10 +44,11 @@ object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val FORGOT = "forgot-password"
-    const val CHECK_EMAIL = "check-email/{email}"
-    const val RESET = "reset-password?token={token}"
-    const val RESET_DEEP_LINK = "nusaka://app/reset-password?token={token}"
-    fun checkEmail(email: String) = "check-email/" + Uri.encode(email)
+    const val VERIFY_RESET_OTP = "verify-reset-otp/{email}?cooldown={cooldown}&expires={expires}"
+    const val RESET = "reset-password/{token}"
+    fun verifyResetOtp(email: String, cooldown: Int = 60, expires: Int = 10) =
+        "verify-reset-otp/${Uri.encode(email)}?cooldown=$cooldown&expires=$expires"
+    fun resetPassword(token: String) = "reset-password/" + Uri.encode(token)
     const val MAIN = "main"
     const val LESSON = "lesson/{lessonId}"
     const val STORY = "story/{storyId}?page={page}&finish={finish}"
@@ -86,7 +86,7 @@ fun NusakaNavHost(app: AppViewModel = hiltViewModel()) {
             Routes.ONBOARDING,
             Routes.SETUP,
             Routes.FORGOT,
-            Routes.CHECK_EMAIL,
+            Routes.VERIFY_RESET_OTP,
             Routes.RESET,
         )) {
             nav.goClearing(Routes.LOGIN)
@@ -133,23 +133,36 @@ fun NusakaNavHost(app: AppViewModel = hiltViewModel()) {
         composable(Routes.FORGOT) {
             ForgotPasswordScreen(
                 onBack = { nav.popBackStack(); Unit },
-                onSent = { email -> nav.navigate(Routes.checkEmail(email)) },
+                onSent = { email, challenge ->
+                    nav.navigate(Routes.verifyResetOtp(email, challenge.cooldownSeconds, challenge.expiresInMinutes))
+                },
             )
         }
-        composable(Routes.CHECK_EMAIL, arguments = listOf(navArgument("email") { type = NavType.StringType })) {
-            CheckEmailScreen(
+        composable(
+            Routes.VERIFY_RESET_OTP,
+            arguments = listOf(
+                navArgument("email") { type = NavType.StringType },
+                navArgument("cooldown") { type = NavType.IntType; defaultValue = 60 },
+                navArgument("expires") { type = NavType.IntType; defaultValue = 10 },
+            ),
+        ) {
+            VerifyResetOtpScreen(
                 onBack = { nav.popBackStack(); Unit },
+                onVerified = { token ->
+                    nav.navigate(Routes.resetPassword(token)) {
+                        popUpTo(Routes.VERIFY_RESET_OTP) { inclusive = true }
+                    }
+                },
                 onBackToLogin = { if (!nav.popBackStack(Routes.LOGIN, inclusive = false)) nav.goClearing(Routes.LOGIN) },
             )
         }
         composable(
             Routes.RESET,
-            arguments = listOf(navArgument("token") { type = NavType.StringType; nullable = true; defaultValue = null }),
-            deepLinks = listOf(navDeepLink { uriPattern = Routes.RESET_DEEP_LINK }),
+            arguments = listOf(navArgument("token") { type = NavType.StringType }),
         ) {
             ResetPasswordScreen(
                 onDone = { nav.goClearing(Routes.LOGIN) },
-                onRequestNewLink = { nav.navigate(Routes.FORGOT) { popUpTo(Routes.RESET) { inclusive = true } } },
+                onRequestNewCode = { nav.navigate(Routes.FORGOT) { popUpTo(Routes.RESET) { inclusive = true } } },
             )
         }
         composable(Routes.REGISTER) {
@@ -188,7 +201,14 @@ fun NusakaNavHost(app: AppViewModel = hiltViewModel()) {
             StoryDownloadsScreen(onBack = { nav.popBackStack() }, onRead = { nav.navigate(Routes.story(it)) })
         }
         composable(Routes.SHOP) { ShopScreen(onBack = { nav.popBackStack() }) }
-        composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenResetOtp = { email, challenge ->
+                    nav.navigate(Routes.verifyResetOtp(email, challenge.cooldownSeconds, challenge.expiresInMinutes))
+                },
+            )
+        }
     }
 }
 

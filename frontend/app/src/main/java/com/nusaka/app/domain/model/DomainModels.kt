@@ -224,3 +224,8 @@ data class Quest(
     val isClaimed: Boolean,
     val resetsAt: Long?,
 )
+
+data class PasswordResetChallenge(
+    val cooldownSeconds: Int = 60,
+    val expiresInMinutes: Int = 10,
+)

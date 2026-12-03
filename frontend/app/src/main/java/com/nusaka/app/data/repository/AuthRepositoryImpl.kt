@@ -9,8 +9,10 @@ import com.nusaka.app.data.remote.dto.LoginRequest
 import com.nusaka.app.data.remote.dto.RefreshRequest
 import com.nusaka.app.data.remote.dto.RegisterRequest
 import com.nusaka.app.data.remote.dto.ResetPasswordRequest
+import com.nusaka.app.data.remote.dto.VerifyResetOtpRequest
 import com.nusaka.app.data.remote.mapAuthError
 import com.nusaka.app.data.remote.safeApiCall
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import com.nusaka.app.domain.repository.AuthRepository
 import com.nusaka.app.domain.repository.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
@@ -38,11 +40,22 @@ class AuthRepositoryImpl @Inject constructor(
             .mapAuthError()
             .fold(onSuccess = { login(email, password) }, onFailure = { Result.failure(it) })
 
-    override suspend fun forgotPassword(email: String): Result<Unit> =
-        safeApiCall({ api.forgotPassword(ForgotPasswordRequest(email.trim())) }) { }.mapAuthError()
+    override suspend fun forgotPassword(email: String): Result<PasswordResetChallenge> =
+        safeApiCall({ api.forgotPassword(ForgotPasswordRequest(email.trim())) }) { dto ->
+            PasswordResetChallenge(
+                cooldownSeconds = dto?.cooldownSeconds ?: 60,
+                expiresInMinutes = dto?.expiresInMinutes ?: 10,
+            )
+        }.mapAuthError()
+
+    override suspend fun verifyResetOtp(email: String, otp: String): Result<String> =
+        safeApiCall({ api.verifyResetOtp(VerifyResetOtpRequest(email.trim(), otp.trim())) }) { it!!.resetToken }
+            .mapAuthError()
 
     override suspend fun resetPassword(token: String, password: String): Result<Unit> =
-        safeApiCall({ api.resetPassword(ResetPasswordRequest(token, password)) }) { }.mapAuthError()
+        safeApiCall({ api.resetPassword(ResetPasswordRequest(token, password)) }) { }
+            .mapAuthError()
+            .onSuccess { tokenStore.clearToken() }
 
     override suspend fun logout() {
         tokenStore.currentRefreshToken()?.let { r -> runCatching { api.logout(RefreshRequest(r)) } }
