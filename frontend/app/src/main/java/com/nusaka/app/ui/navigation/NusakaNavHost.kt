@@ -153,7 +153,6 @@ fun NusakaNavHost(app: AppViewModel = hiltViewModel()) {
                         popUpTo(Routes.VERIFY_RESET_OTP) { inclusive = true }
                     }
                 },
-                onBackToLogin = { if (!nav.popBackStack(Routes.LOGIN, inclusive = false)) nav.goClearing(Routes.LOGIN) },
             )
         }
         composable(

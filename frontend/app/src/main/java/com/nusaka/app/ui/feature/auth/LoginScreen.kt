@@ -33,7 +33,7 @@ fun LoginScreen(
 
     AuthHeroScaffold(
         title = "Masuk",
-        greeting = "Halo lagi! Senang ketemu kamu. Yuk lanjut belajar!",
+        greeting = "Halo! Siap belajar lagi?",
         onBack = onBack,
         mascot = { GaruAnimated(it, playOnStart = GaruAction.Wave, tapAction = GaruAction.Wave) },
     ) {

@@ -41,7 +41,7 @@ class StreakReminderWorker(context: Context, params: WorkerParameters) : Corouti
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.star_on)
             .setContentTitle("Jaga beruntunmu! 🔥")
-            .setContentText("Luangkan $minutes menit hari ini untuk belajar bersama Garu.")
+            .setContentText("Luangkan $minutes menit bareng Garu hari ini.")
             .setContentIntent(intent)
             .setAutoCancel(true)
             .build()

@@ -44,7 +44,7 @@ fun RegisterScreen(
 
     AuthHeroScaffold(
         title = "Daftar akun",
-        greeting = "Ayo kenalan! Buat akun supaya progres dan permatamu tersimpan aman.",
+        greeting = "Yuk buat akun dulu!",
         onBack = onBack,
         mascot = { GaruWithFlag(it) },
         mascotSize = MascotWithPropSize,

@@ -73,7 +73,7 @@ fun OnboardingScreen(onStart: () -> Unit, onLogin: () -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "Jelajahi keragaman bahasa daerah Indonesia bersama Garu, teman belajarmu yang ramah!",
+                "Belajar bahasa daerah Indonesia dengan seru setiap hari.",
                 style = T.BodyLarge, color = C.TextSecondary,
             )
             Spacer(Modifier.weight(1f))

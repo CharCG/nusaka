@@ -96,10 +96,10 @@ fun SetupScreen(onExit: () -> Unit, onFinished: () -> Unit, vm: SetupViewModel =
         label = "setup-step",
     ) { step ->
         when (step) {
-            0 -> QuestionStep(step, "Mau belajar bahasa daerah apa?", back, vm.canContinue, vm::next) {
+            0 -> QuestionStep(step, "Mau belajar bahasa apa?", back, vm.canContinue, vm::next) {
                 LanguageOptions(vm)
             }
-            1 -> QuestionStep(step, "Berapa lama kamu mau belajar setiap hari?", back, vm.canContinue, vm::next) {
+            1 -> QuestionStep(step, "Target belajar harian?", back, vm.canContinue, vm::next) {
                 DailyGoal.entries.forEach { g -> OptionCard(g.title, "${g.minutes} menit / hari", vm.goal == g) { vm.pickGoal(g) } }
             }
             else -> ReminderStep(vm.goal, vm.saving, back, onEnable = enableReminder, onSkip = { vm.finish(false, onFinished) })
@@ -197,7 +197,7 @@ private fun ReminderStep(goal: DailyGoal, saving: Boolean, onBack: () -> Unit, o
             Text("Biar Garu bisa mengingatkanmu", style = T.H2, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Kami kirim satu pengingat singkat setiap hari pukul 19.00 supaya beruntunmu tidak putus. Tidak spam, janji!",
+                "Garu ingatkan tiap hari pukul 19.00. Tanpa spam.",
                 style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
@@ -229,7 +229,7 @@ private fun NotificationPreview(goal: DailyGoal) {
                 Text("19.00", style = T.Caption, color = C.TextSecondary)
             }
             Text("Jaga beruntunmu! 🔥", style = T.Label)
-            Text("Luangkan ${goal.minutes} menit hari ini untuk belajar bersama Garu.", style = T.Caption, color = C.TextPrimary)
+            Text("Luangkan ${goal.minutes} menit bareng Garu hari ini.", style = T.Caption, color = C.TextPrimary)
         }
     }
 }

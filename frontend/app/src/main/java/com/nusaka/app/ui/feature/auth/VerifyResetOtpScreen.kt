@@ -47,7 +47,6 @@ import com.nusaka.app.ui.theme.NusakaType as T
 fun VerifyResetOtpScreen(
     onBack: () -> Unit,
     onVerified: (resetToken: String) -> Unit,
-    onBackToLogin: () -> Unit,
     vm: VerifyResetOtpViewModel = hiltViewModel(),
 ) {
     val s = vm.state
@@ -56,14 +55,13 @@ fun VerifyResetOtpScreen(
 
     AuthHeroScaffold(
         title = "Masukkan kode OTP",
-        greeting = "Cek kotak masukmu, ya! Garu sudah kirim kode 6 digit ke sana.",
+        greeting = "Garu sudah kirim kode ke emailmu!",
         onBack = onBack,
         mascot = { GaruWithLetter(it) },
         mascotSize = MascotWithPropSize,
     ) {
         Text(
-            "Kalau ${vm.email} terdaftar, kode OTP 6 digit sudah dikirim ke sana. " +
-                "Kode berlaku ${vm.expiresInMinutes} menit. Cek juga folder spam, ya.",
+            "Dikirim ke ${vm.email}. Berlaku ${vm.expiresInMinutes} menit (cek juga folder spam).",
             style = T.Body,
             color = C.TextSecondary,
         )
@@ -105,7 +103,6 @@ fun VerifyResetOtpScreen(
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        SwitchLink("Sudah ingat kata sandimu? ", "Kembali ke Masuk", onBackToLogin)
     }
 }
 

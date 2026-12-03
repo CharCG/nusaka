@@ -31,11 +31,11 @@ fun ForgotPasswordScreen(
 
     AuthHeroScaffold(
         title = "Lupa kata sandi",
-        greeting = "Tenang, kita atur ulang bareng!",
+        greeting = "Tenang, Garu bantu!",
         onBack = onBack,
         mascot = { GaruRelaxed(it) },
     ) {
-        Text("Masukkan email akunmu. Kami kirim kode OTP 6 digit untuk membuat kata sandi baru.", style = T.Body, color = C.TextSecondary)
+        Text("Masukkan emailmu. Garu kirim kode OTP 6 digit ke sana.", style = T.Body, color = C.TextSecondary)
         FormErrorBanner(s.errors.form)
         NusakaTextField(
             "Email", s.email, vm::onEmail, placeholder = "Masukkan email", error = s.errors[AuthField.EMAIL],
