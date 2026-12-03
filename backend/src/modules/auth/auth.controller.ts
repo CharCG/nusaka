@@ -6,6 +6,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { VerifyResetOtpDto } from './dto/verify-reset-otp.dto.js';
 
 @Controller('auth')
 @Throttle({
@@ -56,6 +57,18 @@ export class AuthController {
   })
   requestPasswordReset(@Body() dto: ForgotPasswordDto) {
     return this.authService.requestPasswordReset(dto);
+  }
+
+  @Post('verify-reset-otp')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60_000,
+    },
+  })
+  verifyPasswordResetOtp(@Body() dto: VerifyResetOtpDto) {
+    return this.authService.verifyPasswordResetOtp(dto);
   }
 
   @Post('reset-password')

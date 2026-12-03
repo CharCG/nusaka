@@ -84,9 +84,11 @@ model RefreshToken {
 }
 
 model PasswordResetToken {
-  id        String @id @default(uuid())
-  userId    String
-  tokenHash String @unique
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  attempts   Int       @default(0)
+  verifiedAt DateTime?
 
   expiresAt DateTime
   createdAt DateTime @default(now())

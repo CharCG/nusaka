@@ -1,6 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import {
   PASSWORD_RESET_COOLDOWN_MS,
+  PASSWORD_RESET_MAX_ATTEMPTS,
+  PASSWORD_RESET_OTP_LENGTH,
+  PASSWORD_RESET_OTP_TTL_MS,
   PASSWORD_RESET_TOKEN_TTL_MS,
   REFRESH_TOKEN_TTL_MS,
 } from './auth.constants.js';
@@ -9,6 +12,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { VerifyResetOtpDto } from './dto/verify-reset-otp.dto.js';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtService } from '@nestjs/jwt';
@@ -221,6 +225,10 @@ export class AuthService {
 
   async requestPasswordReset(dto: ForgotPasswordDto) {
     const email = dto.email.trim().toLowerCase();
+    const meta = {
+      cooldownSeconds: Math.floor(PASSWORD_RESET_COOLDOWN_MS / 1000),
+      expiresInMinutes: Math.floor(PASSWORD_RESET_OTP_TTL_MS / 60_000),
+    };
 
     const user = await this.prismaService.user.findUnique({
       where: { email },
@@ -231,24 +239,25 @@ export class AuthService {
     });
 
     if (!user) {
-      return;
+      return meta;
     }
 
     const recentToken = await this.prismaService.passwordResetToken.findFirst({
       where: {
         userId: user.id,
+        verifiedAt: null,
         createdAt: { gt: new Date(Date.now() - PASSWORD_RESET_COOLDOWN_MS) },
       },
       select: { id: true },
     });
 
     if (recentToken) {
-      return;
+      return meta;
     }
 
-    const token = crypto.randomBytes(32).toString('hex');
-    const tokenHash = this.hashToken(token);
-    const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
+    const otp = this.generateResetOtp();
+    const tokenHash = this.hashResetOtp(user.id, otp);
+    const expiresAt = new Date(Date.now() + PASSWORD_RESET_OTP_TTL_MS);
 
     await this.prismaService.$transaction([
       this.prismaService.passwordResetToken.deleteMany({
@@ -263,33 +272,108 @@ export class AuthService {
       }),
     ]);
 
-    const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
-    const resetUrl = new URL('/reset-password', frontendUrl);
-    resetUrl.searchParams.set('token', token);
-
     try {
-      await this.mailService.sendPasswordReset(user.email, resetUrl.toString());
+      await this.mailService.sendPasswordResetOtp(user.email, otp, meta.expiresInMinutes);
     } catch (error) {
       this.logger.error(
         `Failed to send password reset email for user ${user.id}`,
         error instanceof Error ? (error.stack ?? error.message) : String(error),
       );
     }
+
+    return meta;
+  }
+
+  async verifyPasswordResetOtp(dto: VerifyResetOtpDto) {
+    const email = dto.email.trim().toLowerCase();
+
+    const user = await this.prismaService.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+
+    const expectedHash = this.hashResetOtp(user.id, dto.otp);
+
+    const result = await this.prismaService.runSerializableTransaction(async (tx) => {
+      const record = await tx.passwordResetToken.findFirst({
+        where: {
+          userId: user.id,
+          verifiedAt: null,
+        },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          tokenHash: true,
+          attempts: true,
+          expiresAt: true,
+        },
+      });
+
+      if (!record) {
+        return { ok: false as const };
+      }
+
+      const now = new Date();
+      if (record.expiresAt <= now) {
+        await tx.passwordResetToken.deleteMany({ where: { id: record.id } });
+        return { ok: false as const };
+      }
+
+      if (!this.hashesEqual(record.tokenHash, expectedHash)) {
+        const nextAttempts = record.attempts + 1;
+        if (nextAttempts >= PASSWORD_RESET_MAX_ATTEMPTS) {
+          await tx.passwordResetToken.deleteMany({ where: { id: record.id } });
+        } else {
+          await tx.passwordResetToken.update({
+            where: { id: record.id },
+            data: { attempts: nextAttempts },
+          });
+        }
+        return { ok: false as const };
+      }
+
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const resetTokenHash = this.hashResetToken(resetToken);
+      const resetExpiresAt = new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS);
+
+      await tx.passwordResetToken.update({
+        where: { id: record.id },
+        data: {
+          tokenHash: resetTokenHash,
+          attempts: 0,
+          verifiedAt: now,
+          expiresAt: resetExpiresAt,
+        },
+      });
+
+      return { ok: true as const, resetToken };
+    });
+
+    if (!result.ok) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+
+    return { resetToken: result.resetToken };
   }
 
   async resetPassword(dto: ResetPasswordDto) {
-    const tokenHash = this.hashToken(dto.token);
+    const tokenHash = this.hashResetToken(dto.token);
 
     const resetToken = await this.prismaService.passwordResetToken.findUnique({
       where: { tokenHash },
       select: {
         id: true,
         userId: true,
+        verifiedAt: true,
         expiresAt: true,
       },
     });
 
-    if (!resetToken || resetToken.expiresAt <= new Date()) {
+    if (!resetToken || resetToken.verifiedAt === null || resetToken.expiresAt <= new Date()) {
       throw new BadRequestException('Invalid or expired password reset token');
     }
 
@@ -299,6 +383,7 @@ export class AuthService {
       const consumed = await tx.passwordResetToken.deleteMany({
         where: {
           id: resetToken.id,
+          verifiedAt: { not: null },
           expiresAt: { gt: new Date() },
         },
       });
@@ -323,6 +408,28 @@ export class AuthService {
         where: { userId: resetToken.userId },
       });
     });
+  }
+
+  private generateResetOtp(): string {
+    return crypto
+      .randomInt(0, 10 ** PASSWORD_RESET_OTP_LENGTH)
+      .toString()
+      .padStart(PASSWORD_RESET_OTP_LENGTH, '0');
+  }
+
+  private hashResetOtp(userId: string, otp: string): string {
+    const secret = this.configService.getOrThrow<string>('JWT_SECRET');
+    return crypto.createHmac('sha256', secret).update(`password-reset-otp:${userId}:${otp}`).digest('hex');
+  }
+
+  private hashResetToken(token: string): string {
+    return crypto.createHash('sha256').update(`password-reset-token:${token}`).digest('hex');
+  }
+
+  private hashesEqual(a: string, b: string): boolean {
+    const bufA = Buffer.from(a, 'hex');
+    const bufB = Buffer.from(b, 'hex');
+    return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
   }
 
   private hashToken(token: string): string {
