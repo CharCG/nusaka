@@ -410,33 +410,28 @@ private fun RewardPill(icon: NusakaIcon, text: String, bg: Color, fg: Color) {
 
 @Composable
 private fun HomeSkeleton() {
-    val block = C.Subtle
     Column(
-        Modifier.fillMaxSize().background(C.Page).statusBarsPadding()
+        Modifier.fillMaxSize().background(C.Page).statusBarsPadding().shimmer()
             .semantics { contentDescription = "Memuat Beranda" },
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(104.dp, 44.dp).clip(CircleShape).background(block))
+            SkeletonBlock(Modifier.size(104.dp, 44.dp), CircleShape)
             Spacer(Modifier.weight(1f))
-            repeat(3) { Box(Modifier.padding(start = 8.dp).size(60.dp, 40.dp).clip(CircleShape).background(block)) }
+            repeat(3) { SkeletonBlock(Modifier.padding(start = 8.dp).size(60.dp, 40.dp), CircleShape) }
         }
-        Box(Modifier.padding(horizontal = D.ScreenMargin).fillMaxWidth().height(116.dp).clip(RoundedCornerShape(20.dp)).background(block))
+        SkeletonBlock(
+            Modifier.padding(horizontal = D.ScreenMargin).fillMaxWidth().height(116.dp),
+            RoundedCornerShape(20.dp),
+        )
         Spacer(Modifier.height(28.dp))
-        listOf(0, 60, 80).forEach { x ->
+        listOf(0, 60, 80, 60, 0).forEach { x ->
             Box(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-                Box(Modifier.align(Alignment.Center).offset(x = x.dp).size(72.dp).clip(CircleShape).background(block))
+                SkeletonBlock(Modifier.align(Alignment.Center).offset(x = x.dp).size(72.dp), CircleShape)
             }
         }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.padding(D.ScreenMargin), verticalAlignment = Alignment.CenterVertically) {
-            GaruReading(Modifier.size(56.dp), tapToHop = false)
-            Spacer(Modifier.width(10.dp))
-            Text("Garu sedang menyiapkan pelajaranmu…", style = T.Label, color = C.TextSecondary)
-        }
-        Spacer(Modifier.height(D.BottomNavClearance))
     }
 }
 
