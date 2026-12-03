@@ -316,14 +316,6 @@ private fun StoryCompletionContent(story: StoryContent, vm: StoryReaderViewModel
                         Modifier.weight(1f),
                     )
                 }
-                claimed?.takeIf { !it.firstCompletion }?.let {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        "Membaca ulang tidak menambah XP, tapi beruntunmu tetap terjaga.",
-                        style = T.Label, color = C.TextSecondary, textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
                 vm.claimError?.let {
                     Spacer(Modifier.height(10.dp))
                     Text(it, style = T.Label, color = C.DangerText, textAlign = TextAlign.Center,

@@ -74,12 +74,23 @@ fun StoryListScreen(
     }
 
     Column(Modifier.fillMaxSize().background(C.Page)) {
-    vm.stats?.let { st ->
+    val st = vm.stats
+    if (st != null) {
         StatsTopBar(
             st, "", "", emptyList(),
             onSwitchLanguage = {}, onOpenShop = onOpenShop,
             showLanguage = false, title = "Cerita",
         )
+    } else {
+        Column(Modifier.fillMaxWidth().background(C.Surface)) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Cerita", style = T.H2, modifier = Modifier.semantics { heading() })
+            }
+            Box(Modifier.fillMaxWidth().height(2.dp).background(C.Border))
+        }
     }
     Box(Modifier.fillMaxSize().weight(1f)) {
         when (val s = vm.state) {
@@ -244,30 +255,24 @@ private fun BookCover(story: Story, c: CoverStyle) {
 
 @Composable
 private fun StatePill(story: Story, c: CoverStyle) {
+    val show = !story.isUnlocked || story.isInProgress || (story.download != null && !story.isCompleted)
+    if (!show) return
     Row(
         Modifier.clip(CircleShape).background(c.face).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
             !story.isUnlocked -> {
-                NIcon(NusakaIcons.Lock, size = 14.dp, tint = C.TextSecondary)
-                Spacer(Modifier.width(6.dp))
                 NIcon(NusakaIcons.Gem, size = 14.dp, tint = C.Gem)
                 Spacer(Modifier.width(3.dp))
                 Text("${story.unlockPrice}", style = T.CaptionBold, color = C.DangerText)
             }
-            story.isCompleted -> {
-                NIcon(NusakaIcons.Check, size = 14.dp, tint = c.ink)
-                Spacer(Modifier.width(4.dp))
-                Text("Selesai", style = T.CaptionBold, color = c.ink)
-            }
             story.isInProgress -> Text("Halaman ${story.lastReadPage ?: 1}/${story.pageCount}", style = T.CaptionBold, color = c.ink)
-            story.download != null -> {
+            else -> {
                 NIcon(NusakaIcons.Download, size = 14.dp, tint = c.ink)
                 Spacer(Modifier.width(4.dp))
                 Text("Tersimpan", style = T.CaptionBold, color = c.ink)
             }
-            else -> Text("Belum dibaca", style = T.CaptionBold, color = c.ink)
         }
     }
 }

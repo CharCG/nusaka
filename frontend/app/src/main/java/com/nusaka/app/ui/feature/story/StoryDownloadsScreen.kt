@@ -52,23 +52,21 @@ fun StoryDownloadsScreen(onBack: () -> Unit, onRead: (String) -> Unit, vm: Story
             contentPadding = PaddingValues(horizontal = D.ScreenMargin, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(D.RadiusMd))
-                        .background(if (online) C.Subtle else C.PrimarySoft)
-                        .padding(12.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    NIcon(if (online) NusakaIcons.Download else NusakaIcons.WifiOff, size = 20.dp, tint = C.TextPrimary)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        if (online) "Cerita yang diunduh bisa dibaca tanpa internet."
-                        else "Kamu sedang offline. Cerita di bawah tetap bisa dibaca.",
-                        style = T.Label,
-                    )
+            if (!online) {
+                item {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(D.RadiusMd))
+                            .background(C.PrimarySoft)
+                            .padding(12.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NIcon(NusakaIcons.WifiOff, size = 20.dp, tint = C.TextPrimary)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Sedang offline. Cerita di bawah tetap bisa dibaca.", style = T.Label)
+                    }
                 }
             }
             if (items.isEmpty()) {
@@ -80,10 +78,6 @@ fun StoryDownloadsScreen(onBack: () -> Unit, onRead: (String) -> Unit, vm: Story
                 }
                 items(items, key = { it.id }) { story ->
                     DownloadRow(story, onOpen = { onRead(story.id) }, onRemove = { vm.askRemove(story) })
-                }
-                item {
-                    Text("Cerita yang diunduh tersimpan di HP ini. Hapus kapan saja untuk mengosongkan ruang.",
-                        style = T.Caption, color = C.TextSecondary)
                 }
             }
         }
@@ -141,7 +135,7 @@ private fun EmptyDownloads() {
         Spacer(Modifier.height(12.dp))
         Text("Belum ada unduhan", style = T.H4)
         Spacer(Modifier.height(4.dp))
-        Text("Ketuk tombol unduh di pratinjau cerita supaya bisa dibaca tanpa internet.",
+        Text("Unduh cerita dari pratinjau untuk dibaca offline.",
             style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center)
     }
 }

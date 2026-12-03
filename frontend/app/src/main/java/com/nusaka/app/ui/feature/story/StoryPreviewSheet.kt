@@ -115,9 +115,6 @@ internal fun StoryPreviewSheet(
                     NusakaButton(if (story.isInProgress) "Lanjut baca" else "Baca cerita", onClick = onRead, modifier = Modifier.weight(1f))
                     DownloadButton(story, downloading, onDownload, onRemoveDownload)
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("Ketuk kata mana saja di cerita untuk mendengar cara membacanya.", style = T.Caption, color = C.TextSecondary,
-                    modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
     }
@@ -127,10 +124,9 @@ internal fun StoryPreviewSheet(
 private fun StatusLine(story: Story, downloading: Boolean) {
     val (text, color) = when {
         downloading -> "Mengunduh cerita…" to C.SecondaryText
-        story.download != null -> ("Tersimpan offline (${formatBytes(story.download.sizeBytes)}), " +
-            (story.lastReadPage?.let { "halaman $it dari ${story.pageCount}" } ?: "belum dibaca")) to C.SuccessStrong
-        story.isCompleted -> "Sudah selesai dibaca. Baca lagi kapan saja!" to C.SuccessStrong
-        story.isInProgress -> "Terakhir dibaca: halaman ${story.lastReadPage} dari ${story.pageCount}" to C.SecondaryText
+        story.download != null -> "Tersimpan offline (${formatBytes(story.download.sizeBytes)})" to C.SuccessStrong
+        story.isCompleted -> "Sudah selesai dibaca" to C.SuccessStrong
+        story.isInProgress -> "Halaman ${story.lastReadPage}/${story.pageCount}" to C.SecondaryText
         else -> return
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
