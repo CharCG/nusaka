@@ -17,7 +17,7 @@ class LeaderboardRepositoryImpl @Inject constructor(private val api: ApiService)
         return safeApiCall({ api.getLeaderboard(page, limit.coerceIn(1, 100)).also { meta = it.meta } }) { l ->
             l.orEmpty().map { LeaderboardEntry(it.rank, it.userId, it.nickname ?: it.username, it.xp, false, it.username, it.currentStreak) }
         }.map { rows ->
-            LeaderboardPage(rows, page, meta?.hasNext ?: (rows.size == limit), meta?.total ?: rows.size)
+            LeaderboardPage(rows, meta?.hasNext ?: (rows.size == limit))
         }.inIndonesian()
     }
 

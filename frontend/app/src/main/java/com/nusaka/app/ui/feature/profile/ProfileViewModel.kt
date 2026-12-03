@@ -19,7 +19,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class UnitProgress(val order: Int, val title: String, val done: Int, val total: Int) {
+data class UnitProgress(val order: Int, val done: Int, val total: Int) {
     val fraction get() = if (total == 0) 0f else done.toFloat() / total
 }
 
@@ -46,16 +46,23 @@ class ProfileViewModel @Inject constructor(
         if (state !is UiState.Success) state = UiState.Loading
         state = coroutineScope {
             val p = prefs.current()
-            val langs = async { learning.getLanguages() }
             val user = async { users.getProfile() }
             val storyList = async { stories.getStories() }
             val board = async { leaderboard.getMyRank() }
+            val pathDeferred = p.languageCode?.let { saved ->
+                async { saved to learning.getPath(saved).getOrNull() }
+            }
 
-            val langList = langs.await().getOrNull().orEmpty()
-            val code = p.languageCode ?: langList.firstOrNull()?.code
-            val path = code?.let { learning.getPath(it).getOrNull() }
+            val (code, fallbackName, path) = if (pathDeferred != null) {
+                val (saved, loaded) = pathDeferred.await()
+                Triple(saved, null, loaded)
+            } else {
+                val first = learning.getLanguages().getOrNull()?.firstOrNull()
+                val firstCode = first?.code
+                Triple(firstCode, first?.name, firstCode?.let { learning.getPath(it).getOrNull() })
+            }
             val resolvedName = path?.languageName?.ifBlank { null }
-                ?: langList.firstOrNull { it.code == code }?.name
+                ?: fallbackName
                 ?: code.orEmpty()
 
             user.await().fold(
@@ -81,6 +88,6 @@ class ProfileViewModel @Inject constructor(
             list.firstOrNull { u -> u.chapters.any { c -> c.lessons.any { !it.isCompleted } } } ?: list.lastOrNull()
         } ?: return null
         val lessons = unit.chapters.flatMap { it.lessons }
-        return UnitProgress(unit.order, unit.title, lessons.count { it.isCompleted }, lessons.size)
+        return UnitProgress(unit.order, lessons.count { it.isCompleted }, lessons.size)
     }
 }

@@ -202,7 +202,7 @@ data class LeaderboardEntry(
     val currentStreak: Int = 0,
 )
 
-data class LeaderboardPage(val entries: List<LeaderboardEntry>, val page: Int, val hasNext: Boolean, val total: Int)
+data class LeaderboardPage(val entries: List<LeaderboardEntry>, val hasNext: Boolean)
 
 enum class QuestPeriod { DAILY, WEEKLY }
 

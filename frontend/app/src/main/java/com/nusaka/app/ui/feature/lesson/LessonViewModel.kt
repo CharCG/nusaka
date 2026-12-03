@@ -34,7 +34,7 @@ data class PlayingState(
     val combo: Int = 0,
 )
 
-data class LessonPlace(val unitOrder: Int, val unitTitle: String, val number: Int, val totalInUnit: Int, val nextUnitTitle: String?)
+data class LessonPlace(val unitOrder: Int, val unitTitle: String, val totalInUnit: Int, val nextUnitTitle: String?)
 
 @HiltViewModel
 class LessonViewModel @Inject constructor(
@@ -115,13 +115,13 @@ class LessonViewModel @Inject constructor(
         unitDoneBefore = lessons.all { it.isCompleted }
         place = LessonPlace(
             unitOrder = unit.order, unitTitle = cleanUnitTitle(unit.title),
-            number = lessons.indexOfFirst { it.id == lessonId } + 1, totalInUnit = lessons.size,
+            totalInUnit = lessons.size,
             nextUnitTitle = units.getOrNull(ui + 1)?.let { cleanUnitTitle(it.title) },
         )
     }
 
     private suspend fun loadRefill() {
-        val u = users.getProfile().getOrNull()
+        val u = before ?: users.getProfile().getOrNull()
         energy = u?.stats?.energy ?: 0; gems = u?.stats?.gems ?: 0
         val packs = shop.getItems().getOrNull()?.filter { it.type == ShopItemType.ENERGY }.orEmpty()
         refill = packs.filter { it.price <= gems }.minByOrNull { it.price } ?: packs.minByOrNull { it.price }
@@ -209,8 +209,10 @@ class LessonViewModel @Inject constructor(
 
     private suspend fun afterFinish(s: LessonSession, r: LessonResult) = coroutineScope {
         val profile = async { users.getProfile().getOrNull() }
-        val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
-        val path = async { code?.let { learning.getPath(it).getOrNull() } }
+        val path = if (unitDoneBefore) null else async {
+            val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
+            code?.let { learning.getPath(it).getOrNull() }
+        }
         result = r
         accuracy = if (submitted.isEmpty()) 100 else (correctCount * 100) / submitted.size
         durationMs = System.currentTimeMillis() - startedAt
@@ -224,7 +226,7 @@ class LessonViewModel @Inject constructor(
         val oldCodes = before?.achievements?.map { it.code }?.toSet().orEmpty()
         newBadges = after?.achievements?.filter { it.code !in oldCodes }.orEmpty()
 
-        val unitNow = path.await()?.units?.firstOrNull { u -> u.chapters.any { c -> c.lessons.any { it.id == lessonId } } }
+        val unitNow = path?.await()?.units?.firstOrNull { u -> u.chapters.any { c -> c.lessons.any { it.id == lessonId } } }
         showUnit = !unitDoneBefore && unitNow?.chapters?.all { c -> c.lessons.all { it.isCompleted } } == true
         phase = LessonPhase.Result
     }

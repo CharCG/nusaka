@@ -14,7 +14,7 @@ data class ApiResponse<T>(
 )
 
 @Serializable
-data class PageMetaDto(val page: Int, val limit: Int, val total: Int, val totalPages: Int, val hasNext: Boolean, val hasPrev: Boolean)
+data class PageMetaDto(val hasNext: Boolean = false)
 
 @Serializable data class LoginRequest(val email: String, val password: String)
 @Serializable data class RegisterRequest(val username: String, val nickname: String? = null, val email: String, val password: String)

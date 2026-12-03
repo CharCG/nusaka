@@ -18,7 +18,6 @@ class LeaderboardViewModel @Inject constructor(private val repo: LeaderboardRepo
     var state by mutableStateOf<UiState<Unit>>(UiState.Loading); private set
     var entries by mutableStateOf<List<LeaderboardEntry>>(emptyList()); private set
     var me by mutableStateOf<LeaderboardEntry?>(null); private set
-    var total by mutableStateOf(0); private set
     var hasNext by mutableStateOf(false); private set
     var loadingMore by mutableStateOf(false); private set
     var moreFailed by mutableStateOf(false); private set
@@ -30,7 +29,7 @@ class LeaderboardViewModel @Inject constructor(private val repo: LeaderboardRepo
         val size = (pages.coerceAtLeast(1) * PAGE).coerceAtMost(100)
         repo.getLeaderboard(1, size).fold(
             onSuccess = { p ->
-                entries = p.entries; hasNext = p.hasNext; total = p.total
+                entries = p.entries; hasNext = p.hasNext
                 pages = size / PAGE; moreFailed = false
                 state = UiState.Success(Unit)
             },
@@ -47,7 +46,7 @@ class LeaderboardViewModel @Inject constructor(private val repo: LeaderboardRepo
                 onSuccess = { p ->
                     pages += 1
                     entries = (entries + p.entries).distinctBy { it.userId }
-                    hasNext = p.hasNext; total = p.total
+                    hasNext = p.hasNext
                 },
                 onFailure = { moreFailed = true },
             )
