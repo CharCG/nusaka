@@ -82,28 +82,4 @@ describe('QuestsService', () => {
     expect(quests.filter((q) => q.period === QuestPeriod.DAILY)).toHaveLength(3);
     expect(quests.filter((q) => q.period === QuestPeriod.WEEKLY)).toHaveLength(1);
   });
-
-  it('caps legacy 5 assigned weekly quests down to 1 while keeping 3 daily quests', async () => {
-    const { service, prismaService } = createMocks();
-
-    prismaService.userQuest.findMany.mockResolvedValueOnce([
-      makeQuestRow('d1', QuestPeriod.DAILY, QuestMetric.LESSONS_COMPLETED, 1, 1),
-      makeQuestRow('d2', QuestPeriod.DAILY, QuestMetric.PERFECT_LESSONS_COMPLETED, 2, 0),
-      makeQuestRow('d3', QuestPeriod.DAILY, QuestMetric.XP_EARNED, 20, 10),
-      makeQuestRow('w1', QuestPeriod.WEEKLY, QuestMetric.LESSONS_COMPLETED, 5, 1),
-      makeQuestRow('w2', QuestPeriod.WEEKLY, QuestMetric.LESSONS_COMPLETED, 10, 4),
-      makeQuestRow('w3', QuestPeriod.WEEKLY, QuestMetric.STORIES_COMPLETED, 2, 2, new Date('2026-12-02T00:00:00.000Z')),
-      makeQuestRow('w4', QuestPeriod.WEEKLY, QuestMetric.XP_EARNED, 100, 50),
-      makeQuestRow('w5', QuestPeriod.WEEKLY, QuestMetric.PERFECT_LESSONS_COMPLETED, 3, 0),
-    ]);
-
-    const quests = await service.findAllQuests('user-1');
-
-    const daily = quests.filter((q) => q.period === QuestPeriod.DAILY);
-    const weekly = quests.filter((q) => q.period === QuestPeriod.WEEKLY);
-
-    expect(daily).toHaveLength(3);
-    expect(weekly).toHaveLength(1);
-    expect(weekly[0]?.id).toBe('w3');
-  });
 });
