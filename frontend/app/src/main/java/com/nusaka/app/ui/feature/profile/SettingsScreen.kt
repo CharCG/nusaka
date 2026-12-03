@@ -97,7 +97,7 @@ fun SettingsScreen(
                     Divider()
                     InfoRow("Email", user?.email)
                     Divider()
-                    NavRow("Kata sandi", "Ubah dengan OTP email") { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Password } }
+                    NavRow("Kata sandi", "Ubah") { if (user != null) { vm.clearProfileErrors(); sheet = Sheet.Password } }
                 }
                 Group("Belajar") {
                     val langName = vm.languages.firstOrNull { it.code == prefs.languageCode }?.name
@@ -157,7 +157,7 @@ fun SettingsScreen(
         }, onDismiss = { sheet = null })
         Sheet.Logout -> NusakaDialog(
             title = "Keluar dari Nusaka?",
-            message = "Progresmu tersimpan di akunmu. Masuk lagi kapan saja untuk melanjutkan.",
+            message = "Progresmu tetap aman. Masuk lagi kapan saja.",
             confirmText = "Keluar", confirmStyle = ButtonStyle.Danger, onConfirm = { sheet = null; vm.logout() },
             dismissText = "Batal", onDismiss = { sheet = null },
         )
@@ -269,7 +269,7 @@ private fun PasswordDialog(
     NusakaDialog(
         title = "Ubah kata sandi",
         icon = NusakaIcons.Mail,
-        message = "Garu akan mengirim kode OTP 6 digit ke $email untuk mengubah kata sandi.",
+        message = "Garu akan kirim kode OTP 6 digit ke $email.",
         confirmText = if (vm.sendingOtp) "Mengirim…" else "Kirim kode",
         onConfirm = { if (!vm.sendingOtp) vm.sendPasswordOtp(onSent) },
         dismissText = "Batal",

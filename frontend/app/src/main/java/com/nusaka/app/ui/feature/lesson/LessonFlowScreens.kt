@@ -58,7 +58,7 @@ internal fun NoEnergyView(vm: LessonViewModel, onClose: () -> Unit, onOpenShop: 
             Text("Energimu habis", style = T.H2, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(8.dp))
             Text(
-                "Setiap pelajaran memakai 1 energi, termasuk saat mengulang. Ambil hadiah harian, klaim misi, atau isi energi di Toko.",
+                "Ambil hadiah harian, klaim misi, atau isi energi di Toko.",
                 style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
@@ -115,7 +115,7 @@ internal fun ResultView(vm: LessonViewModel, onContinue: () -> Unit) {
         if (vm.isReplay) {
             Spacer(Modifier.height(10.dp))
             Text(
-                "Pelajaran ulangan tidak menambah XP, tapi beruntunmu tetap terjaga.",
+                "Ulangan tidak menambah XP.",
                 style = T.Caption,
                 color = C.TextSecondary,
                 textAlign = TextAlign.Center,
@@ -129,7 +129,7 @@ internal fun ResultView(vm: LessonViewModel, onContinue: () -> Unit) {
             ) {
                 NIcon(NusakaIcons.Streak, size = 16.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("Beruntun ${r.stats.currentStreak} hari! Pertahankan besok.", style = T.Label, color = C.SecondaryText)
+                Text("Beruntun ${r.stats.currentStreak} hari", style = T.Label, color = C.SecondaryText)
             }
         }
         Spacer(Modifier.weight(1f))
@@ -191,7 +191,7 @@ internal fun StreakView(vm: LessonViewModel, onContinue: () -> Unit) {
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text("Mantap! Belajar lagi besok supaya apimu tetap menyala.", style = T.Body, color = C.TextPrimary, textAlign = TextAlign.Center)
+        Text("Garu bangga! Lanjut lagi besok, ya.", style = T.Body, color = C.TextPrimary, textAlign = TextAlign.Center)
         Spacer(Modifier.weight(1f))
         NusakaButton("Lanjut", onClick = onContinue, style = ButtonStyle.Tertiary)
     }

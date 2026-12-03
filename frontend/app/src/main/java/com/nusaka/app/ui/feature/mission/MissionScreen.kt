@@ -61,10 +61,6 @@ import com.nusaka.app.ui.common.shimmer
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewModel()) {
@@ -162,7 +158,7 @@ private fun AllDone(gems: Int, resetsAt: Long?, onGoLearn: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("Semua misi hari ini beres!", style = T.H3, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Text("Kamu sudah klaim $gems permata dari misi harian. Misi baru muncul besok pukul ${dailyResetTime()}.",
+        Text("Semua $gems permata harian sudah diklaim!",
             style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center)
         resetsAt?.let {
             Spacer(Modifier.height(10.dp))
@@ -172,7 +168,7 @@ private fun AllDone(gems: Int, resetsAt: Long?, onGoLearn: () -> Unit) {
             ) {
                 NIcon(NusakaIcons.Timer, size = 14.dp, tint = C.TextSecondary)
                 Spacer(Modifier.width(6.dp))
-                Text("Misi baru " + timeLeft(it), style = T.Label, color = C.TextSecondary)
+                Text("Reset " + timeLeft(it), style = T.Label, color = C.TextSecondary)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -193,7 +189,7 @@ private fun MissionRow(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(q.name, style = T.BodyBold, color = if (q.isClaimed) C.TextSecondary else C.TextPrimary)
-            Text(if (q.isClaimed) "Sudah diklaim" else "${q.progress} dari ${q.target}", style = T.Caption, color = C.TextSecondary)
+            Text(if (q.isClaimed) "Diklaim" else "${q.progress}/${q.target}", style = T.Caption, color = C.TextSecondary)
             Rewards(q)
         }
         if (ready) { Spacer(Modifier.width(12.dp)); ClaimButton(claiming, onClaim) }
@@ -255,11 +251,6 @@ private fun iconFor(q: Quest): NusakaIcon = when (q.metric) {
     QuestMetric.XP_EARNED -> NusakaIcons.Xp
     QuestMetric.LESSONS_COMPLETED -> NusakaIcons.Book
 }
-
-private fun dailyResetTime(): String =
-    LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC)
-        .withZoneSameInstant(ZoneId.systemDefault()).toLocalTime()
-        .format(DateTimeFormatter.ofPattern("HH.mm"))
 
 private fun timeLeft(resetsAt: Long): String {
     val ms = (resetsAt - System.currentTimeMillis()).coerceAtLeast(0)

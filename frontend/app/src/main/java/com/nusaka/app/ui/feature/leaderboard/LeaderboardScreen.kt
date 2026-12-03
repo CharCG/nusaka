@@ -111,7 +111,9 @@ fun LeaderboardScreen(vm: LeaderboardViewModel = hiltViewModel()) {
                 item(key = "header") { Header() }
                 if (podium) item(key = "podium") { Podium(top) }
                 items(rest, key = { "row-${it.userId}" }) { RankRow(it) }
-                item(key = "footer") { Footer(vm.loadingMore, vm.moreFailed, vm.hasNext, vm.total, onRetry = vm::loadMore) }
+                if (vm.loadingMore || vm.moreFailed) {
+                    item(key = "footer") { Footer(vm.loadingMore, vm.moreFailed, onRetry = vm::loadMore) }
+                }
             }
             AnimatedVisibility(
                 visible = me != null && !myRowVisible,
@@ -237,7 +239,7 @@ private fun StreakChip(days: Int, onColor: Boolean = false) {
 }
 
 @Composable
-private fun Footer(loading: Boolean, failed: Boolean, hasNext: Boolean, total: Int, onRetry: () -> Unit) {
+private fun Footer(loading: Boolean, failed: Boolean, onRetry: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = D.ScreenMargin, vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -245,7 +247,6 @@ private fun Footer(loading: Boolean, failed: Boolean, hasNext: Boolean, total: I
         when {
             loading -> CircularProgressIndicator(Modifier.size(28.dp), color = C.PrimaryDepth, strokeWidth = 3.dp)
             failed -> NusakaButton("Muat lagi", onClick = onRetry, style = ButtonStyle.Outline)
-            !hasNext && total > 0 -> Text("Itu semua ${formatNumber(total)} pelajar.", style = T.Caption, color = C.TextSecondary)
         }
     }
 }
@@ -255,7 +256,7 @@ private fun MyRankCard(me: LeaderboardEntry, above: LeaderboardEntry?, onShow: (
     val gap = above?.let { it.xp - me.xp + if (me.userId < it.userId) 0 else 1 }
     val line = when {
         me.rank == 1 -> "Kamu di puncak. Pertahankan!"
-        gap != null -> "${formatNumber(gap)} XP lagi untuk naik ke peringkat ${me.rank - 1}"
+        gap != null -> "${formatNumber(gap)} XP lagi ke peringkat #${me.rank - 1}"
         else -> "Kumpulkan XP untuk naik peringkat."
     }
     DepthSurface(

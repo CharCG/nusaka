@@ -58,15 +58,12 @@ fun StatsTopBar(
         }
         TopBarDialog.Streak -> NusakaDialog(
             title = "${stats.currentStreak} hari beruntun", icon = NusakaIcons.Streak,
-            message = "Belajar minimal satu pelajaran atau cerita setiap hari supaya beruntunmu tidak putus. " +
-                "Hari yang terlewat memakai pembeku beruntun (ada di Toko) kalau kamu punya. " +
-                "Rekormu: ${stats.longestStreak} hari.",
+            message = "Belajar tiap hari agar beruntun tetap menyala. Rekor terbaik: ${stats.longestStreak} hari.",
             confirmText = "Oke", onConfirm = close, onDismiss = close,
         )
         TopBarDialog.Energy -> NusakaDialog(
             title = "${stats.energy} energi", icon = NusakaIcons.Energy,
-            message = "Setiap pelajaran memakai 1 energi, termasuk saat mengulang. " +
-                "Dapatkan energi dari hadiah harian, misi, atau Toko.",
+            message = "1 pelajaran = 1 energi. Tambah energi lewat hadiah harian, misi, atau Toko.",
             confirmText = "Buka Toko", onConfirm = { dialog = null; onOpenShop() },
             dismissText = "Nanti", onDismiss = close,
         )

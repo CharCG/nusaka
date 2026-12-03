@@ -43,7 +43,7 @@ fun LessonScreen(onClose: () -> Unit, onOpenShop: () -> Unit, vm: LessonViewMode
     if (confirmQuit) {
         NusakaDialog(
             title = "Keluar dari pelajaran?",
-            message = "Jawabanmu di pelajaran ini belum tersimpan. Energi yang sudah dipakai tidak kembali.",
+            message = "Progres belum tersimpan dan energi tidak kembali.",
             icon = NusakaIcons.Close,
             confirmText = "Keluar", confirmStyle = ButtonStyle.Danger, onConfirm = { confirmQuit = false; onClose() },
             dismissText = "Lanjut belajar", onDismiss = { confirmQuit = false },

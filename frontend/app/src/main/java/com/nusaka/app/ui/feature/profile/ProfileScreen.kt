@@ -70,9 +70,10 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (data.languageName.isNotBlank()) Chip(data.languageName, C.PrimarySoft, C.SecondaryText)
                         data.rank?.let { Chip("Peringkat #$it", C.Subtle, C.TextPrimary) }
-                        if (user.streakFreeze > 0) Chip("Pembeku ${user.streakFreeze}", C.Subtle, C.TextPrimary)
+                        if (user.streakFreeze > 0 && data.storiesDone != null) {
+                            Chip("Pembeku ${user.streakFreeze}", C.Subtle, C.TextPrimary)
+                        }
                     }
                 }
             }
@@ -170,7 +171,7 @@ private fun LanguageCard(data: ProfileData) {
                     Spacer(Modifier.height(6.dp))
                     NusakaProgressBar(u.fraction, Modifier.fillMaxWidth(), height = 8.dp)
                     Spacer(Modifier.height(4.dp))
-                    Text("${u.done} dari ${u.total} pelajaran selesai", style = T.Caption, color = C.TextSecondary,
+                    Text("${u.done}/${u.total} pelajaran", style = T.Caption, color = C.TextSecondary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

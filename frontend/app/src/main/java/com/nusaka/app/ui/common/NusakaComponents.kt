@@ -313,7 +313,7 @@ fun LanguagePill(name: String, onClick: (() -> Unit)? = null, modifier: Modifier
 fun StatsBar(
     stats: UserStats,
     modifier: Modifier = Modifier,
-    languageName: String? = "Jawa",
+    languageName: String? = null,
     title: String? = null,
     onGemsClick: (() -> Unit)? = null,
     onLanguageClick: (() -> Unit)? = null,

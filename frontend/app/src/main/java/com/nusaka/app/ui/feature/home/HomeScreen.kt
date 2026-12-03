@@ -340,29 +340,27 @@ private fun Popover(
                 when (item) {
                     is PathItem.Lesson -> {
                         Text(item.lesson.title, style = T.H4)
-                        val count = "Pelajaran ${item.number} dari ${item.unit.total}, ${item.lesson.exerciseCount} latihan"
                         when (item.state) {
                             NodeState.Locked -> Text(
-                                "$count. Selesaikan pelajaran sebelumnya untuk membuka ini.",
+                                "${item.lesson.exerciseCount} latihan · Selesaikan pelajaran sebelumnya.",
                                 style = T.Label,
                                 color = ink,
                             )
                             NodeState.Done -> {
-                                Text(count, style = T.Label, color = ink)
-                                Text("Sudah selesai. Mengulang memakai 1 energi dan tidak menambah XP.", style = T.Label, color = ink)
+                                Text("Selesai · 1 energi (tanpa XP tambahan)", style = T.Label, color = ink)
                                 Spacer(Modifier.height(4.dp))
                                 if (energy < 1) {
-                                    Text("Energimu habis. Isi di Toko atau ambil hadiah harian.", style = T.Label, color = C.DangerText)
+                                    Text("Energi habis. Isi di Toko atau ambil hadiah harian.", style = T.Label, color = C.DangerText)
                                     NusakaButton("Isi energi di Toko", onClick = onOpenShop, style = ButtonStyle.Outline)
                                 } else {
                                     NusakaButton("Ulangi", onClick = { onStartLesson(item.lesson.id) }, style = ButtonStyle.Outline)
                                 }
                             }
                             else -> {
-                                Text("$count (memakai 1 energi)", style = T.Label, color = ink)
+                                Text("${item.lesson.exerciseCount} latihan · 1 energi", style = T.Label, color = ink)
                                 Spacer(Modifier.height(4.dp))
                                 if (energy < 1) {
-                                    Text("Energimu habis. Isi di Toko atau ambil hadiah harian.", style = T.Label, color = C.DangerText)
+                                    Text("Energi habis. Isi di Toko atau ambil hadiah harian.", style = T.Label, color = C.DangerText)
                                     NusakaButton("Isi energi di Toko", onClick = onOpenShop, style = ButtonStyle.Outline)
                                 } else {
                                     NusakaButton("Mulai", onClick = { onStartLesson(item.lesson.id) }, style = ButtonStyle.Outline)
@@ -542,7 +540,7 @@ private fun DailyRewardScreen(
                             RewardPill(NusakaIcons.Gem, "+${claim.gems} permata", C.GemSoft, C.DangerText)
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("Kembali besok pukul ${dailyResetTime()} untuk hadiah baru.", style = T.Body, color = C.Border,
+                        Text("Hadiah berikutnya besok pukul ${dailyResetTime()}.", style = T.Body, color = C.Border,
                             textAlign = TextAlign.Center)
                     }
                 } else {

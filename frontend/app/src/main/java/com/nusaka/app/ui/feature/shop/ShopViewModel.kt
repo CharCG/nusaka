@@ -48,7 +48,7 @@ class ShopViewModel @Inject constructor(
         buyingId = item.id
         viewModelScope.launch {
             shop.purchase(item.id).fold(
-                onSuccess = { message = ShopMessage("Berhasil!", "Kamu membeli ${item.name}."); load() },
+                onSuccess = { message = ShopMessage("Berhasil!", "${item.name} sudah ditambahkan!"); load() },
                 onFailure = { message = ShopMessage("Gagal membeli", it.message) },
             )
             buyingId = null
