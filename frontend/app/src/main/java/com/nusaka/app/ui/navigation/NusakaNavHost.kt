@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import com.nusaka.app.ui.common.NavItem
 import com.nusaka.app.ui.common.NusakaBottomNav
 import com.nusaka.app.ui.common.NusakaIcon
@@ -46,8 +47,11 @@ object Routes {
     const val FORGOT = "forgot-password"
     const val VERIFY_RESET_OTP = "verify-reset-otp/{email}?cooldown={cooldown}&expires={expires}"
     const val RESET = "reset-password/{token}"
-    fun verifyResetOtp(email: String, cooldown: Int = 60, expires: Int = 10) =
-        "verify-reset-otp/${Uri.encode(email)}?cooldown=$cooldown&expires=$expires"
+    fun verifyResetOtp(
+        email: String,
+        cooldown: Int = PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS,
+        expires: Int = PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES,
+    ) = "verify-reset-otp/${Uri.encode(email)}?cooldown=$cooldown&expires=$expires"
     fun resetPassword(token: String) = "reset-password/" + Uri.encode(token)
     const val MAIN = "main"
     const val LESSON = "lesson/{lessonId}"
@@ -142,8 +146,8 @@ fun NusakaNavHost(app: AppViewModel = hiltViewModel()) {
             Routes.VERIFY_RESET_OTP,
             arguments = listOf(
                 navArgument("email") { type = NavType.StringType },
-                navArgument("cooldown") { type = NavType.IntType; defaultValue = 60 },
-                navArgument("expires") { type = NavType.IntType; defaultValue = 10 },
+                navArgument("cooldown") { type = NavType.IntType; defaultValue = PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS },
+                navArgument("expires") { type = NavType.IntType; defaultValue = PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES },
             ),
         ) {
             VerifyResetOtpScreen(

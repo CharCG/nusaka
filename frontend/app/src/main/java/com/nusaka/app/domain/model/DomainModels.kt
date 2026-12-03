@@ -223,6 +223,11 @@ data class Quest(
 )
 
 data class PasswordResetChallenge(
-    val cooldownSeconds: Int = 60,
-    val expiresInMinutes: Int = 10,
-)
+    val cooldownSeconds: Int = DEFAULT_COOLDOWN_SECONDS,
+    val expiresInMinutes: Int = DEFAULT_EXPIRES_MINUTES,
+) {
+    companion object {
+        const val DEFAULT_COOLDOWN_SECONDS = 60
+        const val DEFAULT_EXPIRES_MINUTES = 10
+    }
+}

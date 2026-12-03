@@ -1,5 +1,6 @@
 package com.nusaka.app.data.remote.dto
 
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -19,7 +20,10 @@ data class PageMetaDto(val hasNext: Boolean = false)
 @Serializable data class LoginRequest(val email: String, val password: String)
 @Serializable data class RegisterRequest(val username: String, val nickname: String? = null, val email: String, val password: String)
 @Serializable data class ForgotPasswordRequest(val email: String)
-@Serializable data class ForgotPasswordResponseDto(val cooldownSeconds: Int = 60, val expiresInMinutes: Int = 10)
+@Serializable data class ForgotPasswordResponseDto(
+    val cooldownSeconds: Int = PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS,
+    val expiresInMinutes: Int = PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES,
+)
 @Serializable data class VerifyResetOtpRequest(val email: String, val otp: String)
 @Serializable data class VerifyResetOtpResponseDto(val resetToken: String)
 @Serializable data class ResetPasswordRequest(val token: String, val password: String)

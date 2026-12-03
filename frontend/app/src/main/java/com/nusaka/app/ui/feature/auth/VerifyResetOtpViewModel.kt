@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.nusaka.app.domain.AuthException
 import com.nusaka.app.domain.AuthField
 import com.nusaka.app.domain.AuthRules
+import com.nusaka.app.domain.model.PasswordResetChallenge
 import com.nusaka.app.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -32,8 +33,10 @@ class VerifyResetOtpViewModel @Inject constructor(
     private val auth: AuthRepository,
 ) : ViewModel() {
     val email: String = savedStateHandle.get<String>("email").orEmpty()
-    private val initialCooldown: Int = savedStateHandle.get<Int>("cooldown") ?: DEFAULT_COOLDOWN_SECONDS
-    var expiresInMinutes by mutableIntStateOf(savedStateHandle.get<Int>("expires") ?: DEFAULT_EXPIRES_MINUTES); private set
+    private val initialCooldown: Int = savedStateHandle.get<Int>("cooldown") ?: PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS
+    var expiresInMinutes by mutableIntStateOf(
+        savedStateHandle.get<Int>("expires") ?: PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES,
+    ); private set
     var secondsLeft by mutableIntStateOf(initialCooldown); private set
     var state by mutableStateOf(VerifyOtpState()); private set
     private var timer: Job? = null
@@ -97,10 +100,5 @@ class VerifyResetOtpViewModel @Inject constructor(
                 secondsLeft--
             }
         }
-    }
-
-    companion object {
-        const val DEFAULT_COOLDOWN_SECONDS = 60
-        const val DEFAULT_EXPIRES_MINUTES = 10
     }
 }

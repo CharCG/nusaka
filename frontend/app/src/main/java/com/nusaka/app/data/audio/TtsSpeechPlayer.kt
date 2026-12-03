@@ -50,11 +50,10 @@ class TtsSpeechPlayer @Inject constructor(@ApplicationContext private val contex
         val clean = word.trim()
         if (clean.isEmpty()) return
         withEngine { engine ->
-            val target = when (languageCode) {
-                "jav" -> Locale("jv", "ID")
-                "sun" -> Locale("su", "ID")
-                else -> Locale("id", "ID")
-            }
+            val iso = languageCode.trim().lowercase()
+            val resolved = if (iso.isEmpty()) "id"
+            else Locale.getISOLanguages().firstOrNull { runCatching { Locale(it).isO3Language == iso }.getOrDefault(false) } ?: iso
+            val target = Locale(resolved, "ID")
             val locale = if (engine.isLanguageAvailable(target) >= TextToSpeech.LANG_AVAILABLE) target else Locale("id", "ID")
             if (engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) engine.language = locale
             engine.setPitch(1f)

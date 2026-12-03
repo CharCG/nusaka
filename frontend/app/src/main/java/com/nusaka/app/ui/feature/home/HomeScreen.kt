@@ -76,9 +76,8 @@ import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
 import kotlinx.coroutines.delay
-import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.PI
 import kotlin.math.sin
@@ -101,7 +100,7 @@ fun HomeScreen(
             onDismiss = vm::dismissReward,
         )
     }
-    if (vm.dailyOffer) DailyRewardScreen(vm.dailyClaim, vm.claiming, onOpen = vm::claimDaily, onDone = vm::dismissDaily)
+    if (vm.dailyOffer) DailyRewardScreen(vm.dailyClaim, vm.dailyNextAt, vm.claiming, onOpen = vm::claimDaily, onDone = vm::dismissDaily)
 
     StateContent(vm.state, onRetry = { vm.load() }, loading = { HomeSkeleton() }) { data ->
 
@@ -435,14 +434,13 @@ private fun HomeSkeleton() {
     }
 }
 
-private fun dailyResetTime(): String =
-    LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC)
-        .withZoneSameInstant(ZoneId.systemDefault()).toLocalTime()
-        .format(DateTimeFormatter.ofPattern("HH.mm"))
+private fun formatResetTime(at: Instant): String =
+    at.atZone(ZoneId.systemDefault()).toLocalTime().format(DateTimeFormatter.ofPattern("HH.mm"))
 
 @Composable
 private fun DailyRewardScreen(
     claim: DailyRewardClaim?,
+    nextAvailableAt: Instant?,
     opening: Boolean,
     onOpen: () -> Unit,
     onDone: () -> Unit,
@@ -535,8 +533,13 @@ private fun DailyRewardScreen(
                             RewardPill(NusakaIcons.Gem, "+${claim.gems} permata", C.GemSoft, C.DangerText)
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("Hadiah berikutnya besok pukul ${dailyResetTime()}.", style = T.Body, color = C.Border,
-                            textAlign = TextAlign.Center)
+                        Text(
+                            nextAvailableAt?.let { "Hadiah berikutnya besok pukul ${formatResetTime(it)}." }
+                                ?: "Hadiah berikutnya tersedia besok.",
+                            style = T.Body,
+                            color = C.Border,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 } else {
                     Text(if (opening) "Membuka hadiah..." else "Ketuk hadiahnya untuk membuka", style = T.BodyBold, color = C.Border)

@@ -17,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
 
 data class HomeData(
@@ -43,6 +44,7 @@ class HomeViewModel @Inject constructor(
     var rewardIsError by mutableStateOf(false); private set
     var dailyOffer by mutableStateOf(false); private set
     var dailyClaim by mutableStateOf<DailyRewardClaim?>(null); private set
+    var dailyNextAt by mutableStateOf<Instant?>(null); private set
     var claiming by mutableStateOf(false); private set
 
     fun load() = viewModelScope.launch {
@@ -64,7 +66,9 @@ class HomeViewModel @Inject constructor(
             if (savedCode != null) langsDeferred.await().onSuccess { languages = it }
             runCatching {
                 val p = path.await().getOrThrow()
-                if (daily.await().getOrNull()?.isAvailable == true && dailyClaim == null) dailyOffer = true
+                val dailyStatus = daily.await().getOrNull()
+                dailyNextAt = dailyStatus?.nextAvailableAt
+                if (dailyStatus?.isAvailable == true && dailyClaim == null) dailyOffer = true
                 val items = buildPath(p)
                 HomeData(
                     user = user.await().getOrThrow(),
@@ -93,7 +97,7 @@ class HomeViewModel @Inject constructor(
         load()
     }
 
-    fun dismissDaily() { dailyOffer = false; dailyClaim = null }
+    fun dismissDaily() { dailyOffer = false; dailyClaim = null; dailyNextAt = null }
 
     fun dismissReward() { rewardMessage = null }
 }

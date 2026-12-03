@@ -52,6 +52,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.nusaka.app.R
 import com.nusaka.app.domain.model.DailyGoal
+import com.nusaka.app.domain.model.LearningPreferences
 import com.nusaka.app.ui.common.ButtonStyle
 import com.nusaka.app.ui.common.DepthSurface
 import com.nusaka.app.ui.common.ErrorBox
@@ -185,6 +186,7 @@ private fun ColumnScope.LanguageOptions(vm: SetupViewModel) {
 
 @Composable
 private fun ReminderStep(goal: DailyGoal, saving: Boolean, onBack: () -> Unit, onEnable: () -> Unit, onSkip: () -> Unit) {
+    val defaultTime = "%02d.00".format(LearningPreferences.DEFAULT_REMINDER_HOUR)
     Column(Modifier.fillMaxSize().background(C.PrimarySoft).statusBarsPadding().navigationBarsPadding()) {
         SetupHeader(STEPS - 1, onBack)
         Column(
@@ -197,11 +199,11 @@ private fun ReminderStep(goal: DailyGoal, saving: Boolean, onBack: () -> Unit, o
             Text("Biar Garu bisa mengingatkanmu", style = T.H2, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Garu ingatkan tiap hari pukul 19.00. Tanpa spam.",
+                "Garu ingatkan tiap hari pukul $defaultTime. Tanpa spam.",
                 style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            NotificationPreview(goal)
+            NotificationPreview(goal, defaultTime)
         }
         Column(Modifier.padding(D.ScreenMargin), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NusakaButton("Nyalakan pengingat", onClick = onEnable, loading = saving)
@@ -211,7 +213,7 @@ private fun ReminderStep(goal: DailyGoal, saving: Boolean, onBack: () -> Unit, o
 }
 
 @Composable
-private fun NotificationPreview(goal: DailyGoal) {
+private fun NotificationPreview(goal: DailyGoal, time: String) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(D.RadiusLg)).background(C.Surface).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -226,7 +228,7 @@ private fun NotificationPreview(goal: DailyGoal) {
         Column(Modifier.weight(1f)) {
             Row {
                 Text("Nusaka", style = T.Caption, color = C.TextSecondary, modifier = Modifier.weight(1f))
-                Text("19.00", style = T.Caption, color = C.TextSecondary)
+                Text(time, style = T.Caption, color = C.TextSecondary)
             }
             Text("Jaga beruntunmu! 🔥", style = T.Label)
             Text("Luangkan ${goal.minutes} menit bareng Garu hari ini.", style = T.Caption, color = C.TextPrimary)

@@ -43,8 +43,8 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun forgotPassword(email: String): Result<PasswordResetChallenge> =
         safeApiCall({ api.forgotPassword(ForgotPasswordRequest(email.trim())) }) { dto ->
             PasswordResetChallenge(
-                cooldownSeconds = dto?.cooldownSeconds ?: 60,
-                expiresInMinutes = dto?.expiresInMinutes ?: 10,
+                cooldownSeconds = dto?.cooldownSeconds ?: PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS,
+                expiresInMinutes = dto?.expiresInMinutes ?: PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES,
             )
         }.mapAuthError()
 

@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,18 +61,16 @@ internal fun NoEnergyView(vm: LessonViewModel, onClose: () -> Unit, onOpenShop: 
                 style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.clearAndSetSemantics { contentDescription = "Energi ${vm.energy}" }) {
-                repeat(5) { i ->
-                    Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(if (i < vm.energy) C.EnergySoft else C.Subtle),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        NIcon(NusakaIcons.Energy, size = 18.dp, tint = if (i < vm.energy) Color.Unspecified else C.Locked)
-                    }
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatPill(
+                    NusakaIcons.Energy, "${vm.energy}", C.EnergySoft, C.EnergyDepth, C.TextPrimary,
+                    description = "${vm.energy} energi",
+                )
+                StatPill(
+                    NusakaIcons.Gem, "${vm.gems}", C.GemSoft, C.GemDepth, C.DangerText, iconColor = C.Gem,
+                    description = "${vm.gems} permata",
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            Text("Permatamu: ${vm.gems}", style = T.Label, color = C.TextSecondary)
             vm.error?.let { Spacer(Modifier.height(8.dp)); Text(it, style = T.Label, color = C.DangerText, textAlign = TextAlign.Center) }
         }
         Column(Modifier.padding(D.ScreenMargin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
