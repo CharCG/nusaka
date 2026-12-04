@@ -139,7 +139,7 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    QuestProgressTrack(q, onDark = true)
+                    QuestProgressTrack(q, countColor = C.OnColor)
                 }
                 Spacer(Modifier.width(8.dp))
                 GaruWithFlag(Modifier.size(112.dp))
@@ -204,62 +204,42 @@ private fun DailyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                QuestProgressTrack(q, onDark = false)
+                QuestProgressTrack(q)
                 QuestRewards(q)
             }
-            Spacer(Modifier.width(12.dp))
             when {
-                ready -> ClaimButton(claiming, onClaim)
-                q.isClaimed -> ClaimedButton()
-                else -> DisabledClaimButton()
+                ready -> { Spacer(Modifier.width(12.dp)); ClaimButton(claiming, onClaim) }
+                q.isClaimed -> { Spacer(Modifier.width(12.dp)); ClaimedButton() }
             }
         }
     }
 }
 
 @Composable
-private fun QuestProgressTrack(q: Quest, onDark: Boolean, modifier: Modifier = Modifier) {
+private fun QuestProgressTrack(
+    q: Quest,
+    modifier: Modifier = Modifier,
+    countColor: Color = C.TextSecondary,
+) {
+    val fraction = if (q.target == 0) 0f else (q.progress / q.target.toFloat()).coerceIn(0f, 1f)
+    val animated by animateFloatAsState(fraction, tween(500), label = "quest-progress")
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        QuestProgressBar(
-            progress = q.progress,
-            target = q.target,
-            track = if (onDark) C.OnColor.copy(alpha = 0.28f) else C.Border,
-            fill = when {
-                onDark && q.isCompleted -> C.Success
-                !onDark && q.isCompleted -> C.SuccessStrong
-                else -> C.Primary
-            },
-            modifier = Modifier.weight(1f),
+        NusakaProgressBar(
+            progress = animated,
+            modifier = Modifier.weight(1f).semantics { contentDescription = "${(fraction * 100).toInt()} persen" },
+            height = 10.dp,
+            track = C.Border,
+            fill = if (q.isCompleted) C.SuccessStrong else C.Primary,
         )
         Spacer(Modifier.width(8.dp))
         Text(
             "${q.progress}/${q.target}",
             style = T.CaptionBold,
-            color = if (onDark) C.OnColor else C.TextSecondary,
+            color = countColor,
             modifier = Modifier.widthIn(min = 36.dp),
             textAlign = TextAlign.End,
         )
     }
-}
-
-@Composable
-private fun QuestProgressBar(
-    progress: Int,
-    target: Int,
-    track: Color,
-    fill: Color,
-    modifier: Modifier = Modifier,
-    height: Dp = 10.dp,
-) {
-    val fraction = if (target == 0) 0f else (progress / target.toFloat()).coerceIn(0f, 1f)
-    val animated by animateFloatAsState(fraction, tween(500), label = "quest-progress")
-    NusakaProgressBar(
-        progress = animated,
-        modifier = modifier.semantics { contentDescription = "${(fraction * 100).toInt()} persen" },
-        height = height,
-        track = track,
-        fill = fill,
-    )
 }
 
 @Composable
@@ -271,19 +251,17 @@ private fun ResetTimer(resetsAt: Long, tint: Color, textColor: Color = tint) {
     }
 }
 
-private val QuestActionWidth = 96.dp
-
 @Composable
 private fun ClaimButton(claiming: Boolean, onClick: () -> Unit, style: ButtonStyle = ButtonStyle.Success) =
-    NusakaButton("Klaim", onClick = onClick, modifier = Modifier.width(QuestActionWidth), style = style, size = ButtonSize.Small, loading = claiming)
+    NusakaButton("Klaim", onClick = onClick, style = style, size = ButtonSize.Small, loading = claiming)
 
 @Composable
 private fun ClaimedButton() =
-    NusakaButton("Diklaim", onClick = {}, modifier = Modifier.width(QuestActionWidth), enabled = false, size = ButtonSize.Small)
+    NusakaButton("Diklaim", onClick = {}, enabled = false, size = ButtonSize.Small)
 
 @Composable
 private fun DisabledClaimButton() =
-    NusakaButton("Klaim", onClick = {}, modifier = Modifier.width(QuestActionWidth), enabled = false, size = ButtonSize.Small)
+    NusakaButton("Klaim", onClick = {}, enabled = false, size = ButtonSize.Small)
 
 @Composable
 private fun QuestRewards(q: Quest) {
