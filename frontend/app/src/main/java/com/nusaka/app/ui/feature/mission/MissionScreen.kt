@@ -83,14 +83,19 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Text("Misi", style = T.H2, modifier = Modifier.semantics { heading() }) }
+            item { Text("Misi", style = T.H2, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }) }
             if (weekly != null) {
                 item(key = "weekly-${weekly.id}") {
                     WeeklyQuestCard(weekly, vm.claiming == weekly.id) { vm.claim(weekly) }
                 }
             }
             if (daily.isNotEmpty()) {
-                item(key = "daily-header") { DailySectionHeader(daily.firstNotNullOfOrNull { it.resetsAt }) }
+                item(key = "daily-header") {
+                    DailySectionHeader(
+                        resetsAt = daily.firstNotNullOfOrNull { it.resetsAt },
+                        topPadding = if (weekly != null) 8.dp else 0.dp,
+                    )
+                }
                 if (daily.all { it.isClaimed }) {
                     item(key = "all-done") { AllDone(daily.sumOf { it.rewardGems }, onGoLearn) }
                 }
@@ -161,8 +166,8 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
 }
 
 @Composable
-private fun DailySectionHeader(resetsAt: Long?) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun DailySectionHeader(resetsAt: Long?, topPadding: Dp = 8.dp) {
+    Row(Modifier.fillMaxWidth().padding(top = topPadding), verticalAlignment = Alignment.CenterVertically) {
         Text("Misi Harian", style = T.H4, modifier = Modifier.weight(1f).semantics { heading() })
         resetsAt?.let { ResetTimer(it, tint = C.SecondaryText) }
     }
@@ -324,7 +329,7 @@ private fun MissionSkeleton() {
         Modifier.fillMaxSize().background(C.Page).shimmer().padding(D.ScreenMargin).semantics { contentDescription = "Memuat misi" },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SkeletonBlock(Modifier.width(90.dp).height(32.dp))
+        SkeletonBlock(Modifier.padding(bottom = 8.dp).width(90.dp).height(32.dp))
         SkeletonBlock(Modifier.fillMaxWidth().height(208.dp), RoundedCornerShape(D.RadiusLg))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SkeletonBlock(Modifier.width(120.dp).height(22.dp))
