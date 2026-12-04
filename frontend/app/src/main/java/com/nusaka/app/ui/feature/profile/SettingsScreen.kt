@@ -115,7 +115,7 @@ fun SettingsScreen(
                     NavRow("Jam pengingat", "%02d.%02d".format(prefs.reminderHour, prefs.reminderMinute)) { sheet = Sheet.Time }
                 }
                 Spacer(Modifier.height(20.dp))
-                NusakaButton("Keluar", onClick = { sheet = Sheet.Logout }, style = ButtonStyle.Danger)
+                NusakaButton("Keluar", onClick = { sheet = Sheet.Logout }, style = ButtonStyle.Tertiary)
                 Spacer(Modifier.height(8.dp))
                 Text("Nusaka v${BuildConfig.VERSION_NAME}", style = T.Caption, color = C.TextSecondary,
                     modifier = Modifier.align(Alignment.CenterHorizontally))
