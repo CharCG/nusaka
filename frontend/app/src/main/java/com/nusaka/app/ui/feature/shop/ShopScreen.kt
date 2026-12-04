@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -84,7 +86,7 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
                     InventoryItem(NusakaIcons.StreakFreeze, "Pembeku Beruntun", data.user.streakFreeze, C.Subtle),
                 )
                 LazyColumn(
-                    contentPadding = PaddingValues(start = D.ScreenMargin, end = D.ScreenMargin, top = 8.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(key = "h-inventory") {
@@ -92,13 +94,16 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
                             "Inventaris",
                             style = T.Label,
                             color = C.TextSecondary,
-                            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                            modifier = Modifier.padding(horizontal = D.ScreenMargin).padding(top = 8.dp).semantics { heading() },
                         )
                     }
-                    items(inventory.chunked(2), key = { row -> "inv-" + row.joinToString("-") { it.name } }) { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { inv -> InventoryCard(inv, Modifier.weight(1f)) }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                    item(key = "inventory-row") {
+                        LazyRow(
+                            Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = D.ScreenMargin),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(inventory, key = { it.name }) { inv -> InventoryCard(inv) }
                         }
                     }
                     sections.forEach { (type, label) ->
@@ -109,7 +114,7 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
                                     label,
                                     style = T.Label,
                                     color = C.TextSecondary,
-                                    modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                                    modifier = Modifier.padding(horizontal = D.ScreenMargin).padding(top = 12.dp).semantics { heading() },
                                 )
                             }
                             items(list, key = { it.id }) { item ->
@@ -118,6 +123,7 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
                                     canBuy = gems >= item.price && vm.buyingId == null,
                                     buying = vm.buyingId == item.id,
                                     onBuy = { vm.buy(item) },
+                                    modifier = Modifier.padding(horizontal = D.ScreenMargin),
                                 )
                             }
                         }
@@ -137,43 +143,52 @@ private fun InventoryCard(item: InventoryItem, modifier: Modifier = Modifier) {
         },
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.size(128.dp).padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(item.soft), contentAlignment = Alignment.Center) {
-                    NIcon(item.icon, size = 22.dp)
-                }
-                Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(
                     "x${item.amount}",
-                    style = T.Label,
+                    style = T.CaptionBold,
                     color = if (hasStock) C.SecondaryText else C.TextSecondary,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(if (hasStock) C.PrimarySoft else C.Subtle)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(42.dp).clip(CircleShape).background(item.soft), contentAlignment = Alignment.Center) {
+                NIcon(item.icon, size = 22.dp)
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 item.name,
-                style = T.Label,
+                style = T.CaptionBold,
                 color = C.TextPrimary,
+                textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            Spacer(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ShopRow(item: ShopItem, canBuy: Boolean, buying: Boolean, onBuy: () -> Unit) {
+private fun ShopRow(
+    item: ShopItem,
+    canBuy: Boolean,
+    buying: Boolean,
+    onBuy: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val (icon, soft) = when (item.type) {
         ShopItemType.ENERGY -> NusakaIcons.Energy to C.EnergySoft
         ShopItemType.GEMS -> NusakaIcons.Gem to C.GemSoft
         ShopItemType.STREAK_FREEZE -> NusakaIcons.StreakFreeze to C.Subtle
     }
-    NusakaCard(Modifier.fillMaxWidth()) {
+    NusakaCard(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(soft), contentAlignment = Alignment.Center) {
                 NIcon(icon, size = 26.dp, tint = if (item.type == ShopItemType.GEMS) C.Gem else Color.Unspecified)
@@ -206,10 +221,7 @@ private fun ShopSkeleton() {
     ) {
         Spacer(Modifier.height(8.dp))
         SkeletonBlock(Modifier.width(96.dp).height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SkeletonBlock(Modifier.weight(1f).height(94.dp), RoundedCornerShape(D.RadiusLg))
-            Spacer(Modifier.weight(1f))
-        }
+        SkeletonBlock(Modifier.size(128.dp), RoundedCornerShape(D.RadiusLg))
         repeat(2) {
             Spacer(Modifier.height(8.dp))
             SkeletonBlock(Modifier.width(120.dp).height(14.dp))
