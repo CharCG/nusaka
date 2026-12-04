@@ -68,11 +68,6 @@ internal fun StoryPreviewSheet(
         ) {
             Box {
                 CoverPreview(story)
-                Text(
-                    languageLabel(story.languageName, story.languageCode), style = T.CaptionBold, color = C.TextPrimary,
-                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp).clip(CircleShape).background(C.Surface)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                )
                 if (!story.isUnlocked) {
                     Box(
                         Modifier.align(Alignment.TopEnd).padding(12.dp).size(32.dp).clip(CircleShape).background(C.Surface),
@@ -87,10 +82,23 @@ internal fun StoryPreviewSheet(
                 Text(it, style = T.Body, color = C.TextSecondary)
             }
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NIcon(NusakaIcons.Book, size = 18.dp, tint = C.TextSecondary)
-                Spacer(Modifier.width(6.dp))
-                Text("${story.pageCount} halaman", style = T.Label, color = C.TextSecondary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ResultTile(
+                    label = "Halaman",
+                    value = "${story.pageCount}",
+                    accent = C.SuccessStrong,
+                    depth = C.SuccessDepth,
+                    labelColor = C.TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                ResultTile(
+                    label = "Bahasa",
+                    value = story.languageName.ifBlank { story.languageCode },
+                    accent = C.Secondary,
+                    depth = C.SecondaryDepth,
+                    labelColor = C.TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
             }
             if (story.isInProgress) {
                 Spacer(Modifier.height(10.dp))

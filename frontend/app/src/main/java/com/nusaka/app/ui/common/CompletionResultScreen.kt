@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
@@ -105,9 +106,9 @@ fun ResultTile(
             Text(label.uppercase(), style = T.CaptionBold, color = labelColor, modifier = Modifier.padding(vertical = 4.dp))
             Box(
                 Modifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 3.dp)
-                    .clip(RoundedCornerShape(D.RadiusMd - 3.dp)).background(C.Surface).padding(vertical = 12.dp),
+                    .clip(RoundedCornerShape(D.RadiusMd - 3.dp)).background(C.Surface).padding(horizontal = 8.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(value, style = T.H4) }
+            ) { Text(value, style = T.H4, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
