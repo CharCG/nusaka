@@ -86,17 +86,17 @@ internal fun StoryPreviewSheet(
                 ResultTile(
                     label = "Halaman",
                     value = "${story.pageCount}",
-                    accent = C.Border,
-                    depth = C.DepthNeutral,
-                    labelColor = C.TextSecondary,
+                    accent = C.Primary,
+                    depth = C.PrimaryDepth,
+                    labelColor = C.TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 ResultTile(
                     label = "Bahasa",
                     value = story.languageName.ifBlank { story.languageCode },
-                    accent = C.Border,
-                    depth = C.DepthNeutral,
-                    labelColor = C.TextSecondary,
+                    accent = C.Primary,
+                    depth = C.PrimaryDepth,
+                    labelColor = C.TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
             }
