@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -201,9 +202,11 @@ private fun DailyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                 QuestProgressTrack(q, onDark = false)
                 QuestRewards(q)
             }
+            Spacer(Modifier.width(12.dp))
             when {
-                ready -> { Spacer(Modifier.width(12.dp)); ClaimButton(claiming, onClaim) }
-                q.isClaimed -> { Spacer(Modifier.width(12.dp)); ClaimedButton() }
+                ready -> ClaimButton(claiming, onClaim)
+                q.isClaimed -> ClaimedButton()
+                else -> DisabledClaimButton()
             }
         }
     }
@@ -228,6 +231,8 @@ private fun QuestProgressTrack(q: Quest, onDark: Boolean, modifier: Modifier = M
             "${q.progress}/${q.target}",
             style = T.CaptionBold,
             color = if (onDark) C.OnColor else C.TextSecondary,
+            modifier = Modifier.widthIn(min = 36.dp),
+            textAlign = TextAlign.End,
         )
     }
 }
@@ -261,17 +266,19 @@ private fun ResetTimer(resetsAt: Long, tint: Color, textColor: Color = tint) {
     }
 }
 
+private val QuestActionWidth = 96.dp
+
 @Composable
 private fun ClaimButton(claiming: Boolean, onClick: () -> Unit, style: ButtonStyle = ButtonStyle.Success) =
-    NusakaButton("Klaim", onClick = onClick, style = style, size = ButtonSize.Small, loading = claiming)
+    NusakaButton("Klaim", onClick = onClick, modifier = Modifier.width(QuestActionWidth), style = style, size = ButtonSize.Small, loading = claiming)
 
 @Composable
 private fun ClaimedButton() =
-    NusakaButton("Diklaim", onClick = {}, enabled = false, size = ButtonSize.Small)
+    NusakaButton("Diklaim", onClick = {}, modifier = Modifier.width(QuestActionWidth), enabled = false, size = ButtonSize.Small)
 
 @Composable
 private fun DisabledClaimButton() =
-    NusakaButton("Klaim", onClick = {}, enabled = false, size = ButtonSize.Small)
+    NusakaButton("Klaim", onClick = {}, modifier = Modifier.width(QuestActionWidth), enabled = false, size = ButtonSize.Small)
 
 @Composable
 private fun QuestRewards(q: Quest) {
