@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -103,12 +105,12 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
 private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
     val ready = q.isCompleted && !q.isClaimed
     DepthSurface(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        modifier = Modifier.fillMaxWidth(),
         color = C.Xp,
         depthColor = C.XpDepth,
         shape = RoundedCornerShape(D.RadiusLg),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Misi Mingguan",
@@ -136,14 +138,21 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Box(
+                    Modifier.widthIn(min = 100.dp).heightIn(min = 112.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    GaruWithFlag(Modifier.size(if (ready) 88.dp else 108.dp))
-                    when {
-                        ready -> ClaimButton(claiming, onClaim, style = ButtonStyle.Primary)
-                        q.isClaimed -> ClaimedBadge(onDark = true)
+                    if (ready || q.isClaimed) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            GaruWithFlag(Modifier.size(64.dp))
+                            if (ready) ClaimButton(claiming, onClaim, style = ButtonStyle.Primary)
+                            else ClaimedButton()
+                        }
+                    } else {
+                        GaruWithFlag(Modifier.size(100.dp))
                     }
                 }
             }
@@ -195,7 +204,7 @@ private fun DailyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
             }
             when {
                 ready -> { Spacer(Modifier.width(12.dp)); ClaimButton(claiming, onClaim) }
-                q.isClaimed -> { Spacer(Modifier.width(10.dp)); ClaimedBadge() }
+                q.isClaimed -> { Spacer(Modifier.width(12.dp)); ClaimedButton() }
             }
         }
     }
@@ -258,18 +267,8 @@ private fun ClaimButton(claiming: Boolean, onClick: () -> Unit, style: ButtonSty
     NusakaButton("Klaim", onClick = onClick, style = style, size = ButtonSize.Small, loading = claiming)
 
 @Composable
-private fun ClaimedBadge(onDark: Boolean = false) {
-    val bg = if (onDark) C.Surface else C.Success
-    val ink = if (onDark) C.SuccessStrong else C.SuccessDepth
-    Row(
-        Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NIcon(NusakaIcons.Check, size = 14.dp, tint = ink)
-        Spacer(Modifier.width(4.dp))
-        Text("Diklaim", style = T.CaptionBold, color = ink)
-    }
-}
+private fun ClaimedButton() =
+    NusakaButton("Diklaim", onClick = {}, enabled = false, size = ButtonSize.Small)
 
 @Composable
 private fun QuestRewards(q: Quest) {
@@ -316,7 +315,7 @@ private fun MissionSkeleton() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SkeletonBlock(Modifier.width(90.dp).height(32.dp))
-        SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth().height(156.dp), RoundedCornerShape(D.RadiusLg))
+        SkeletonBlock(Modifier.fillMaxWidth().height(160.dp), RoundedCornerShape(D.RadiusLg))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SkeletonBlock(Modifier.width(120.dp).height(22.dp))
             Spacer(Modifier.weight(1f))
