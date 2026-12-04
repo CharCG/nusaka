@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,7 +64,7 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
     LifecycleResumeEffect(Unit) { vm.load(); onPauseOrDispose { } }
     vm.message?.let {
         NusakaDialog(
-            title = if (vm.messageIsError) "Gagal" else "Misi",
+            title = if (vm.messageIsError) "Gagal" else vm.messageTitle,
             message = it,
             icon = if (vm.messageIsError) NusakaIcons.Close else NusakaIcons.Gift,
             confirmText = if (vm.messageIsError) "Oke" else "Asyik!",
@@ -72,27 +73,17 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
         )
     }
 
-    if (vm.dailyDialogOpen) {
-        DailyRewardDialog(
-            claim = vm.dailyClaim,
-            nextAvailableAt = vm.dailyNextAt,
-            opening = vm.claimingDaily,
-            onOpen = vm::claimDaily,
-            onDone = vm::dismissDaily,
-        )
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        StateContent(vm.state, onRetry = { vm.load() }, loading = { MissionSkeleton() }) { quests ->
-            val daily = quests.filter { it.period == QuestPeriod.DAILY }
-            val weekly = quests.firstOrNull { it.period == QuestPeriod.WEEKLY }
+    StateContent(vm.state, onRetry = { vm.load() }, loading = { MissionSkeleton() }) { quests ->
+        val daily = quests.filter { it.period == QuestPeriod.DAILY }
+        val weekly = quests.firstOrNull { it.period == QuestPeriod.WEEKLY }
+        Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize().background(C.Page),
                 contentPadding = PaddingValues(
                     start = D.ScreenMargin,
                     end = D.ScreenMargin,
                     top = D.ScreenMargin,
-                    bottom = D.BottomNavClearance + if (vm.dailyAvailable) 72.dp else 8.dp,
+                    bottom = D.BottomNavClearance + 72.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -115,10 +106,10 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
                     items(daily, key = { it.id }) { q -> DailyQuestCard(q, vm.claiming == q.id) { vm.claim(q) } }
                 }
             }
-        }
-        if (vm.dailyAvailable) {
             DailyRewardFab(
-                onClick = vm::openDailyReward,
+                available = vm.dailyAvailable,
+                claiming = vm.claimingDaily,
+                onClick = vm::claimDaily,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = D.ScreenMargin, bottom = 16.dp),
             )
         }
@@ -126,32 +117,52 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
 }
 
 @Composable
-private fun DailyRewardFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DailyRewardFab(
+    available: Boolean,
+    claiming: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val active = available || claiming
+    val description = when {
+        claiming -> "Mengklaim hadiah harian"
+        available -> "Klaim hadiah harian"
+        else -> "Hadiah harian sudah diklaim"
+    }
     Box(modifier.size(62.dp), contentAlignment = Alignment.Center) {
         DepthSurface(
-            modifier = Modifier.size(56.dp).semantics {
-                contentDescription = "Ada hadiah harian untukmu, ketuk untuk klaim"
-            },
-            color = C.Primary,
-            depthColor = C.PrimaryDepth,
+            modifier = Modifier.size(56.dp).semantics { contentDescription = description },
+            color = if (active) C.Primary else C.Border,
+            depthColor = if (active) C.PrimaryDepth else null,
             shape = CircleShape,
             depth = 4.dp,
-            onClick = onClick,
+            onClick = if (active) onClick else null,
+            enabled = available && !claiming,
         ) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-                NIcon(NusakaIcons.Gift, size = 26.dp, tint = C.TextPrimary)
+                if (claiming) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = C.TextPrimary)
+                } else {
+                    NIcon(
+                        NusakaIcons.Gift,
+                        size = 26.dp,
+                        tint = if (active) C.TextPrimary else C.TextSecondary,
+                    )
+                }
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 2.dp, end = 2.dp)
-                .size(14.dp)
-                .clip(CircleShape)
-                .background(C.Danger)
-                .border(2.dp, C.Page, CircleShape)
-                .clearAndSetSemantics { },
-        )
+        if (available && !claiming) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 2.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(C.Danger)
+                    .border(2.dp, C.Page, CircleShape)
+                    .clearAndSetSemantics { },
+            )
+        }
     }
 }
 
