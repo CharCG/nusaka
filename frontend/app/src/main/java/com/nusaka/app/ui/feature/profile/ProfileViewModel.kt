@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nusaka.app.domain.StreakWeek
+import com.nusaka.app.domain.WeekDay
 import com.nusaka.app.domain.model.LearningPath
 import com.nusaka.app.domain.model.User
 import com.nusaka.app.domain.repository.LearningRepository
@@ -16,6 +18,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneOffset
 import javax.inject.Inject
 
 data class UnitProgress(val order: Int, val done: Int, val total: Int) {
@@ -28,6 +32,7 @@ data class ProfileData(
     val languageCode: String,
     val languageName: String,
     val unit: UnitProgress?,
+    val week: List<WeekDay>,
 )
 
 @HiltViewModel
@@ -63,6 +68,9 @@ class ProfileViewModel @Inject constructor(
 
             user.await().fold(
                 onSuccess = { u ->
+                    val today = LocalDate.now(ZoneOffset.UTC)
+                    val lastStreak = u.stats.lastStreakDate ?: today.takeIf { u.stats.currentStreak > 0 }
+                    val week = StreakWeek.of(today, u.stats.currentStreak, lastStreak).orEmpty()
                     UiState.Success(
                         ProfileData(
                             user = u,
@@ -70,6 +78,7 @@ class ProfileViewModel @Inject constructor(
                             languageCode = code.orEmpty(),
                             languageName = resolvedName,
                             unit = path?.currentUnit(),
+                            week = week,
                         ),
                     )
                 },

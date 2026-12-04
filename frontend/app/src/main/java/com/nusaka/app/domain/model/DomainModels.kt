@@ -10,6 +10,7 @@ data class UserStats(
     val gems: Int,
     val currentStreak: Int,
     val longestStreak: Int,
+    val lastStreakDate: LocalDate? = null,
 )
 
 data class Achievement(

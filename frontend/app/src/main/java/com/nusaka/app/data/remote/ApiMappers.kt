@@ -6,7 +6,7 @@ import kotlinx.serialization.json.*
 import java.time.Instant
 import java.time.LocalDate
 
-fun StatsDto.toDomain() = UserStats(xp, energy, gems, currentStreak, longestStreak)
+fun StatsDto.toDomain() = UserStats(xp, energy, gems, currentStreak, longestStreak, lastStreakDate.toLocalDate())
 
 fun UserDto.toDomain() = User(
     id = id, username = username, nickname = nickname, email = email,

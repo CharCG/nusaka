@@ -32,7 +32,12 @@ data class PageMetaDto(val hasNext: Boolean = false)
 
 @Serializable
 data class StatsDto(
-    val xp: Int, val energy: Int, val gems: Int, val currentStreak: Int = 0, val longestStreak: Int = 0,
+    val xp: Int,
+    val energy: Int,
+    val gems: Int,
+    val currentStreak: Int = 0,
+    val longestStreak: Int = 0,
+    val lastStreakDate: String? = null,
 )
 @Serializable data class InventoryDto(val streakFreeze: Int = 0)
 @Serializable data class AchievementInfoDto(val code: String, val name: String, val description: String? = null)

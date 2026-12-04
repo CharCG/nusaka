@@ -41,6 +41,7 @@ export class StreaksService {
       return {
         currentStreak: stats.currentStreak,
         longestStreak: stats.longestStreak,
+        lastStreakDate: stats.lastStreakDate,
         streakFreeze,
       };
     });
