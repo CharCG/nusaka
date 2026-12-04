@@ -3,6 +3,7 @@ package com.nusaka.app.ui.feature.mission
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,38 +72,86 @@ fun MissionScreen(onGoLearn: () -> Unit = {}, vm: MissionViewModel = hiltViewMod
         )
     }
 
-    StateContent(vm.state, onRetry = { vm.load() }, loading = { MissionSkeleton() }) { quests ->
-        val daily = quests.filter { it.period == QuestPeriod.DAILY }
-        val weekly = quests.firstOrNull { it.period == QuestPeriod.WEEKLY }
-        LazyColumn(
-            Modifier.fillMaxSize().background(C.Page),
-            contentPadding = PaddingValues(
-                start = D.ScreenMargin,
-                end = D.ScreenMargin,
-                top = D.ScreenMargin,
-                bottom = D.BottomNavClearance + 8.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { Text("Misi", style = T.H2, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }) }
-            if (weekly != null) {
-                item(key = "weekly-${weekly.id}") {
-                    WeeklyQuestCard(weekly, vm.claiming == weekly.id) { vm.claim(weekly) }
+    if (vm.dailyDialogOpen) {
+        DailyRewardDialog(
+            claim = vm.dailyClaim,
+            nextAvailableAt = vm.dailyNextAt,
+            opening = vm.claimingDaily,
+            onOpen = vm::claimDaily,
+            onDone = vm::dismissDaily,
+        )
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        StateContent(vm.state, onRetry = { vm.load() }, loading = { MissionSkeleton() }) { quests ->
+            val daily = quests.filter { it.period == QuestPeriod.DAILY }
+            val weekly = quests.firstOrNull { it.period == QuestPeriod.WEEKLY }
+            LazyColumn(
+                Modifier.fillMaxSize().background(C.Page),
+                contentPadding = PaddingValues(
+                    start = D.ScreenMargin,
+                    end = D.ScreenMargin,
+                    top = D.ScreenMargin,
+                    bottom = D.BottomNavClearance + if (vm.dailyAvailable) 72.dp else 8.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item { Text("Misi", style = T.H2, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }) }
+                if (weekly != null) {
+                    item(key = "weekly-${weekly.id}") {
+                        WeeklyQuestCard(weekly, vm.claiming == weekly.id) { vm.claim(weekly) }
+                    }
                 }
-            }
-            if (daily.isNotEmpty()) {
-                item(key = "daily-header") {
-                    DailySectionHeader(
-                        resetsAt = daily.firstNotNullOfOrNull { it.resetsAt },
-                        topPadding = if (weekly != null) 8.dp else 0.dp,
-                    )
+                if (daily.isNotEmpty()) {
+                    item(key = "daily-header") {
+                        DailySectionHeader(
+                            resetsAt = daily.firstNotNullOfOrNull { it.resetsAt },
+                            topPadding = if (weekly != null) 8.dp else 0.dp,
+                        )
+                    }
+                    if (daily.all { it.isClaimed }) {
+                        item(key = "all-done") { AllDone(daily.sumOf { it.rewardGems }, onGoLearn) }
+                    }
+                    items(daily, key = { it.id }) { q -> DailyQuestCard(q, vm.claiming == q.id) { vm.claim(q) } }
                 }
-                if (daily.all { it.isClaimed }) {
-                    item(key = "all-done") { AllDone(daily.sumOf { it.rewardGems }, onGoLearn) }
-                }
-                items(daily, key = { it.id }) { q -> DailyQuestCard(q, vm.claiming == q.id) { vm.claim(q) } }
             }
         }
+        if (vm.dailyAvailable) {
+            DailyRewardFab(
+                onClick = vm::openDailyReward,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = D.ScreenMargin, bottom = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DailyRewardFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(62.dp), contentAlignment = Alignment.Center) {
+        DepthSurface(
+            modifier = Modifier.size(56.dp).semantics {
+                contentDescription = "Ada hadiah harian untukmu, ketuk untuk klaim"
+            },
+            color = C.Primary,
+            depthColor = C.PrimaryDepth,
+            shape = CircleShape,
+            depth = 4.dp,
+            onClick = onClick,
+        ) {
+            Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                NIcon(NusakaIcons.Gift, size = 26.dp, tint = C.TextPrimary)
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 2.dp, end = 2.dp)
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(C.Danger)
+                .border(2.dp, C.Page, CircleShape)
+                .clearAndSetSemantics { },
+        )
     }
 }
 
