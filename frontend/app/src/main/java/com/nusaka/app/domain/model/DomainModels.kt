@@ -160,7 +160,7 @@ data class StoryContent(
     val pages: List<StoryPage>,
 )
 
-data class StoryCompletion(val xpReward: Int, val firstCompletion: Boolean, val totalXp: Int)
+data class StoryCompletion(val xpReward: Int, val firstCompletion: Boolean, val currentStreak: Int = 0)
 
 data class DownloadedStory(
     val id: String,

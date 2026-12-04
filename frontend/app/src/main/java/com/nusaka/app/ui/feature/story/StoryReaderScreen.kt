@@ -1,15 +1,17 @@
 package com.nusaka.app.ui.feature.story
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -26,9 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -44,7 +44,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -53,10 +52,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.nusaka.app.domain.model.StoryCompletion
 import com.nusaka.app.domain.model.StoryContent
 import com.nusaka.app.domain.model.StoryPage
 import com.nusaka.app.ui.common.*
-import com.nusaka.app.ui.common.NusakaIconButton
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
@@ -69,9 +68,25 @@ fun StoryReaderScreen(
     vm: StoryReaderViewModel = hiltViewModel(),
 ) {
     when (val s = vm.state) {
-        is UiState.Success ->
-            if (vm.finished) StoryCompletionContent(s.data, vm, onDone = onBack)
-            else ReaderContent(s.data, vm, onBack)
+        is UiState.Success -> {
+            AnimatedContent(
+                targetState = vm.completionPhase,
+                contentKey = { it::class },
+                transitionSpec = { fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120)) },
+                label = "story-phase",
+                modifier = Modifier.fillMaxSize().background(C.Page),
+            ) { phase ->
+                when (phase) {
+                    StoryCompletionPhase.Reading -> ReaderContent(s.data, vm, onBack)
+                    StoryCompletionPhase.Submitting -> MascotLoading("Menyimpan hasilmu…")
+                    is StoryCompletionPhase.Done -> StoryCompletionContent(s.data, phase.completion, vm.durationMs, onDone = onBack)
+                    is StoryCompletionPhase.Error -> Column(Modifier.fillMaxSize().background(C.Page).statusBarsPadding()) {
+                        NusakaIconButton(NusakaIcons.Close, "Tutup cerita", onBack, Modifier.padding(start = 8.dp, top = 8.dp))
+                        ErrorBox(phase.message, onRetry = vm::finish)
+                    }
+                }
+            }
+        }
         is UiState.Loading -> ReaderSkeleton(onBack)
         else -> Column(Modifier.fillMaxSize().background(C.Page).statusBarsPadding()) {
             NusakaIconButton(NusakaIcons.Close, "Tutup cerita", onBack, Modifier.padding(start = 8.dp, top = 8.dp))
@@ -270,85 +285,34 @@ private fun WordCard(word: String, language: String, onPlay: () -> Unit) {
 }
 
 @Composable
-private fun StoryCompletionContent(story: StoryContent, vm: StoryReaderViewModel, onDone: () -> Unit) {
-    val claimed = vm.claimed
-
-    Column(Modifier.fillMaxSize().background(C.PrimarySoft).statusBarsPadding().navigationBarsPadding()) {
-        NusakaIconButton(NusakaIcons.Close, "Tutup cerita", onDone, Modifier.padding(start = 8.dp, top = 8.dp))
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val minH = maxHeight
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH)
-                    .padding(horizontal = D.ScreenMargin, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(contentAlignment = Alignment.BottomEnd) {
-                    StoryCover(Modifier.width(170.dp).aspectRatio(0.78f), garuSize = 140.dp, imageUrl = story.coverImageUrl)
-                    Box(
-                        Modifier.offset(x = 12.dp, y = 12.dp).size(52.dp).clip(CircleShape).background(C.SuccessStrong)
-                            .border(4.dp, C.PrimarySoft, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { NIcon(NusakaIcons.Check, size = 26.dp, tint = C.OnColor) }
-                }
-                Spacer(Modifier.height(24.dp))
-                Text("CERITA SELESAI", style = T.CaptionBold, color = C.SecondaryText)
-                Text(story.title, style = T.H2, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-                Spacer(Modifier.height(20.dp))
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val xpText = when {
-                        claimed == null -> "Hadiah XP"
-                        claimed.xpReward > 0 -> "+${claimed.xpReward} XP"
-                        else -> "0 XP"
-                    }
-                    val xpNote = when {
-                        claimed == null -> "jika pertama kali"
-                        claimed.firstCompletion -> "sudah masuk"
-                        else -> "sudah pernah selesai"
-                    }
-                    RewardTile(NusakaIcons.Xp, xpText, xpNote, C.Xp, Modifier.weight(1f))
-                    RewardTile(
-                        NusakaIcons.Streak,
-                        "Beruntun",
-                        if (claimed == null) "dihitung hari ini" else "terjaga hari ini",
-                        C.Streak,
-                        Modifier.weight(1f),
-                    )
-                }
-                vm.claimError?.let {
-                    Spacer(Modifier.height(10.dp))
-                    Text(it, style = T.Label, color = C.DangerText, textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
+private fun StoryCompletionContent(
+    story: StoryContent,
+    completion: StoryCompletion,
+    durationMs: Long,
+    onDone: () -> Unit,
+) {
+    CompletionResultScreen(
+        title = "Cerita selesai!",
+        subtitle = "Kamu menyelesaikan \"${story.title}\".",
+        hero = {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                StoryCover(Modifier.width(176.dp).aspectRatio(0.78f), garuSize = 140.dp, imageUrl = story.coverImageUrl)
+                Box(
+                    Modifier.offset(x = 12.dp, y = 12.dp).size(48.dp).clip(CircleShape).background(C.SuccessStrong)
+                        .border(4.dp, C.Page, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { NIcon(NusakaIcons.Check, size = 24.dp, tint = C.OnColor) }
             }
-        }
-        Box(Modifier.padding(D.ScreenMargin)) {
-            if (claimed == null) {
-                NusakaButton("Klaim & Selesai", onClick = vm::claim, loading = vm.claiming)
-            } else {
-                NusakaButton("Kembali ke Cerita", onClick = onDone)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RewardTile(icon: NusakaIcon, value: String, note: String, tint: Color, modifier: Modifier) {
-    Row(
-        modifier.clip(RoundedCornerShape(D.RadiusLg)).background(C.Surface).padding(horizontal = 14.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-            NIcon(icon, size = 22.dp, tint = if (icon == NusakaIcons.Xp) Color.Unspecified else tint)
-        }
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(value, style = T.BodyBold, color = C.TextPrimary)
-            Text(note, style = T.Caption, color = C.TextSecondary)
-        }
-    }
+        },
+        tiles = {
+            ResultTile("XP", if (completion.xpReward > 0) "+${completion.xpReward}" else "0", C.Xp, C.XpDepth, C.OnColor, Modifier.weight(1f))
+            ResultTile("Halaman", "${story.pages.size}", C.SuccessStrong, C.SuccessDepth, C.TextPrimary, Modifier.weight(1f))
+            ResultTile("Waktu", formatDuration(durationMs), C.Secondary, C.SecondaryDepth, C.TextPrimary, Modifier.weight(1f))
+        },
+        note = if (!completion.firstCompletion) "Membaca ulang tidak menambah XP." else null,
+        streakDays = completion.currentStreak,
+        onContinue = onDone,
+    )
 }
 
 @Composable

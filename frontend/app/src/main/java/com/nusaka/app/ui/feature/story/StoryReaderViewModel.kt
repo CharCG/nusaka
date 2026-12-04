@@ -2,6 +2,7 @@ package com.nusaka.app.ui.feature.story
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
@@ -17,6 +18,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+sealed interface StoryCompletionPhase {
+    data object Reading : StoryCompletionPhase
+    data object Submitting : StoryCompletionPhase
+    data class Done(val completion: StoryCompletion) : StoryCompletionPhase
+    data class Error(val message: String) : StoryCompletionPhase
+}
+
 @HiltViewModel
 class StoryReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -25,15 +33,15 @@ class StoryReaderViewModel @Inject constructor(
 ) : ViewModel() {
     private val storyId: String = checkNotNull(savedStateHandle["storyId"])
     private val pageArg: Int = savedStateHandle["page"] ?: -1
+    private val autoFinish: Boolean = savedStateHandle["finish"] ?: false
 
     var state by mutableStateOf<UiState<StoryContent>>(UiState.Loading); private set
     var startPage by mutableIntStateOf(0); private set
     var textSize by mutableIntStateOf(0); private set
 
-    var finished by mutableStateOf(savedStateHandle["finish"] ?: false); private set
-    var claiming by mutableStateOf(false); private set
-    var claimed by mutableStateOf<StoryCompletion?>(null); private set
-    var claimError by mutableStateOf<String?>(null); private set
+    var completionPhase by mutableStateOf<StoryCompletionPhase>(StoryCompletionPhase.Reading); private set
+    var durationMs by mutableLongStateOf(0L); private set
+    private var startedAt = 0L
 
     init { load() }
 
@@ -47,7 +55,9 @@ class StoryReaderViewModel @Inject constructor(
                     return@fold
                 }
                 startPage = (if (pageArg >= 0) pageArg else (last ?: 1) - 1).coerceIn(0, story.pages.lastIndex)
+                startedAt = System.currentTimeMillis()
                 state = UiState.Success(story)
+                if (autoFinish && completionPhase is StoryCompletionPhase.Reading) finish()
             },
             onFailure = {
                 state = UiState.Error(if (it is NoConnectionException) "Yah, koneksi terputus. Unduh cerita supaya bisa dibaca tanpa internet." else it.message ?: "Terjadi kesalahan")
@@ -63,17 +73,24 @@ class StoryReaderViewModel @Inject constructor(
 
     fun cycleTextSize() { textSize = (textSize + 1) % 3 }
 
-    fun finish() { speech.stop(); finished = true }
-
-    fun claim() = viewModelScope.launch {
-        claiming = true; claimError = null
-        repo.completeStory(storyId).fold(
-            onSuccess = { claimed = it },
-            onFailure = {
-                claimError = if (it is NoConnectionException) "Sambungkan internet untuk mengklaim hadiahmu." else it.message
-            },
-        )
-        claiming = false
+    fun finish() {
+        if (completionPhase is StoryCompletionPhase.Submitting || completionPhase is StoryCompletionPhase.Done) return
+        speech.stop()
+        if (durationMs == 0L && startedAt > 0L) durationMs = System.currentTimeMillis() - startedAt
+        completionPhase = StoryCompletionPhase.Submitting
+        viewModelScope.launch {
+            repo.completeStory(storyId).fold(
+                onSuccess = { completionPhase = StoryCompletionPhase.Done(it) },
+                onFailure = {
+                    val message = if (it is NoConnectionException) {
+                        "Sambungkan internet untuk menyimpan hasil dan hadiahmu."
+                    } else {
+                        it.message ?: "Gagal menyimpan hasil"
+                    }
+                    completionPhase = StoryCompletionPhase.Error(message)
+                },
+            )
+        }
     }
 
     override fun onCleared() { speech.stop() }

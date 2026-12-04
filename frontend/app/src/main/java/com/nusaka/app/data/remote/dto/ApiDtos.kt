@@ -95,8 +95,8 @@ data class StoryPagesDto(
     val coverImageUrl: String? = null,
     val language: StoryLanguageDto? = null,
 )
-@Serializable data class StoryXpDto(val xp: Int)
-@Serializable data class CompleteStoryDto(val storyId: String, val firstCompletion: Boolean, val xpReward: Int, val stats: StoryXpDto)
+@Serializable data class StoryStatsDto(val xp: Int, val currentStreak: Int = 0)
+@Serializable data class CompleteStoryDto(val storyId: String, val firstCompletion: Boolean, val xpReward: Int, val stats: StoryStatsDto)
 
 @Serializable data class DailyStatusDto(val isAvailable: Boolean, val nextAvailableAt: String? = null)
 @Serializable data class RewardAmountDto(val energy: Int, val gems: Int)

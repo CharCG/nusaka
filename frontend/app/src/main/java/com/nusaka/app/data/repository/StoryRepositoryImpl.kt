@@ -74,7 +74,11 @@ class StoryRepositoryImpl @Inject constructor(
     override suspend fun completeStory(storyId: String): Result<StoryCompletion> =
         if (!network.isOnlineNow()) offline()
         else safeApiCall({ api.completeStory(storyId) }) { d ->
-            StoryCompletion(xpReward = d!!.xpReward, firstCompletion = d.firstCompletion, totalXp = d.stats.xp)
+            StoryCompletion(
+                xpReward = d!!.xpReward,
+                firstCompletion = d.firstCompletion,
+                currentStreak = d.stats.currentStreak,
+            )
         }.inIndonesian()
 
     override suspend fun saveLastReadPage(storyId: String, page: Int) = local.saveLastReadPage(storyId, page)

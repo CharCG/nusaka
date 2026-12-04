@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,19 +29,7 @@ import com.nusaka.app.ui.theme.NusakaType as T
 import java.time.LocalDate
 
 @Composable
-internal fun LessonLoading(text: String) {
-    Column(
-        Modifier.fillMaxSize().background(C.Page),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        GaruReading(Modifier.size(140.dp))
-        Spacer(Modifier.height(16.dp))
-        CircularProgressIndicator(color = C.Secondary)
-        Spacer(Modifier.height(12.dp))
-        Text(text, style = T.Body, color = C.TextSecondary)
-    }
-}
+internal fun LessonLoading(text: String) = MascotLoading(text)
 
 @Composable
 internal fun NoEnergyView(vm: LessonViewModel, onClose: () -> Unit, onOpenShop: () -> Unit) {
@@ -89,68 +76,23 @@ internal fun NoEnergyView(vm: LessonViewModel, onClose: () -> Unit, onOpenShop: 
 @Composable
 internal fun ResultView(vm: LessonViewModel, onContinue: () -> Unit) {
     val r = vm.result ?: return
-    Column(
-        Modifier.fillMaxSize().background(C.Page).statusBarsPadding().navigationBarsPadding()
-            .padding(start = D.ScreenMargin, end = D.ScreenMargin, top = 24.dp, bottom = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.weight(1f))
-        Box(Modifier.size(230.dp).clip(CircleShape).background(C.PrimarySoft), contentAlignment = Alignment.Center) {
-            GaruAnimated(Modifier.size(190.dp), playOnStart = GaruAction.Happy, tapAction = GaruAction.Happy)
-        }
-        Spacer(Modifier.height(20.dp))
-        Text(if (r.isPerfect) "Sempurna!" else "Pelajaran selesai!", style = T.H2, textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.height(6.dp))
-        Text("Kamu menyelesaikan \"${vm.title}\".", style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    CompletionResultScreen(
+        title = if (r.isPerfect) "Sempurna!" else "Pelajaran selesai!",
+        subtitle = "Kamu menyelesaikan \"${vm.title}\".",
+        hero = {
+            Box(Modifier.size(230.dp).clip(CircleShape).background(C.PrimarySoft), contentAlignment = Alignment.Center) {
+                GaruAnimated(Modifier.size(190.dp), playOnStart = GaruAction.Happy, tapAction = GaruAction.Happy)
+            }
+        },
+        tiles = {
             ResultTile("XP", if (vm.xpEarned > 0) "+${vm.xpEarned}" else "0", C.Xp, C.XpDepth, C.OnColor, Modifier.weight(1f))
             ResultTile("Akurasi", "${vm.accuracy}%", C.SuccessStrong, C.SuccessDepth, C.TextPrimary, Modifier.weight(1f))
             ResultTile("Waktu", formatDuration(vm.durationMs), C.Secondary, C.SecondaryDepth, C.TextPrimary, Modifier.weight(1f))
-        }
-        if (vm.isReplay) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "Ulangan tidak menambah XP.",
-                style = T.Caption,
-                color = C.TextSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (r.stats.currentStreak > 0) {
-            Spacer(Modifier.height(14.dp))
-            Row(
-                Modifier.clip(CircleShape).background(C.StreakSoft).padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NIcon(NusakaIcons.Streak, size = 16.dp)
-                Spacer(Modifier.width(6.dp))
-                Text("Beruntun ${r.stats.currentStreak} hari", style = T.Label, color = C.SecondaryText)
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        NusakaButton("Lanjut", onClick = onContinue)
-    }
-}
-
-@Composable
-private fun ResultTile(label: String, value: String, accent: Color, depth: Color, labelColor: Color, modifier: Modifier) {
-    DepthSurface(modifier = modifier, color = accent, depthColor = depth, shape = RoundedCornerShape(D.RadiusMd)) {
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label.uppercase(), style = T.CaptionBold, color = labelColor, modifier = Modifier.padding(vertical = 4.dp))
-            Box(
-                Modifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 3.dp)
-                    .clip(RoundedCornerShape(D.RadiusMd - 3.dp)).background(C.Surface).padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(value, style = T.H4) }
-        }
-    }
-}
-
-private fun formatDuration(ms: Long): String {
-    val total = (ms / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(total / 60, total % 60)
+        },
+        note = if (vm.isReplay) "Ulangan tidak menambah XP." else null,
+        streakDays = r.stats.currentStreak,
+        onContinue = onContinue,
+    )
 }
 
 @Composable
