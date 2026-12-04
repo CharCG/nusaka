@@ -1,5 +1,7 @@
 package com.nusaka.app.ui.feature.profile
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -224,21 +227,43 @@ private fun LanguageCard(data: ProfileData, modifier: Modifier = Modifier) {
             InitialAvatar(avatar, 44.dp, bg = C.Primary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    label,
-                    style = T.BodyBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                data.unit?.let { u ->
-                    Spacer(Modifier.height(6.dp))
-                    NusakaProgressBar(u.fraction, Modifier.fillMaxWidth(), height = 8.dp)
-                    Spacer(Modifier.height(4.dp))
-                    Text("${u.done}/${u.total} pelajaran", style = T.Caption, color = C.TextSecondary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        label,
+                        style = T.BodyBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    data.unit?.let {
+                        Spacer(Modifier.width(8.dp))
+                        Text("Unit ${it.order}", style = T.Label, color = C.TextSecondary)
+                    }
                 }
-            }
-            data.unit?.let {
-                Spacer(Modifier.width(10.dp))
-                Text("Unit ${it.order}", style = T.Label, color = C.TextSecondary)
+                data.unit?.let { u ->
+                    val fraction = u.fraction.coerceIn(0f, 1f)
+                    val completed = u.total > 0 && u.done >= u.total
+                    val animated by animateFloatAsState(fraction, tween(500), label = "language-progress")
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        NusakaProgressBar(
+                            progress = animated,
+                            modifier = Modifier.weight(1f).semantics {
+                                contentDescription = "${(fraction * 100).toInt()} persen"
+                            },
+                            height = 10.dp,
+                            track = C.Border,
+                            fill = if (completed) C.SuccessStrong else C.Primary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "${u.done}/${u.total} pelajaran",
+                            style = T.CaptionBold,
+                            color = C.TextSecondary,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
