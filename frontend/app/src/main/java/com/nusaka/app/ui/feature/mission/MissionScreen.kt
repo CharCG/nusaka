@@ -114,24 +114,10 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
         depthColor = C.XpDepth,
         shape = RoundedCornerShape(D.RadiusLg),
     ) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 12.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Misi Mingguan",
-                    style = T.Label,
-                    color = C.OnColor.copy(alpha = 0.9f),
-                    modifier = Modifier.weight(1f),
-                )
-                q.resetsAt?.let { ResetTimer(it, tint = C.OnColor.copy(alpha = 0.9f)) }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Misi Mingguan", style = T.CaptionBold, color = C.OnColor.copy(alpha = 0.85f))
                     Text(
                         q.name,
                         style = T.H4,
@@ -139,18 +125,20 @@ private fun WeeklyQuestCard(q: Quest, claiming: Boolean, onClaim: () -> Unit) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(2.dp))
                     QuestProgressTrack(q, countColor = C.OnColor)
+                    q.resetsAt?.let { ResetTimer(it, tint = C.OnColor.copy(alpha = 0.85f)) }
                 }
                 Spacer(Modifier.width(8.dp))
                 GaruWithFlag(Modifier.size(112.dp))
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp, end = 4.dp),
+                Modifier.fillMaxWidth().padding(top = 4.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     Modifier.clip(CircleShape).background(C.Surface)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
                     QuestRewards(q)
                 }
@@ -308,7 +296,7 @@ private fun MissionSkeleton() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SkeletonBlock(Modifier.padding(bottom = 8.dp).width(90.dp).height(32.dp))
-        SkeletonBlock(Modifier.fillMaxWidth().height(208.dp), RoundedCornerShape(D.RadiusLg))
+        SkeletonBlock(Modifier.fillMaxWidth().height(180.dp), RoundedCornerShape(D.RadiusLg))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SkeletonBlock(Modifier.width(120.dp).height(22.dp))
             Spacer(Modifier.weight(1f))
