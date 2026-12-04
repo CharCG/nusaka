@@ -136,41 +136,36 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
 
 @Composable
 private fun InventoryCard(item: InventoryItem, modifier: Modifier = Modifier) {
-    val hasStock = item.amount > 0
     NusakaCard(
         modifier.semantics(mergeDescendants = true) {
             contentDescription = "${item.name}, jumlah ${item.amount}"
         },
     ) {
         Column(
-            Modifier.size(128.dp).padding(12.dp),
+            Modifier.size(144.dp).padding(12.dp),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text(
-                    "x${item.amount}",
-                    style = T.CaptionBold,
-                    color = if (hasStock) C.SecondaryText else C.TextSecondary,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (hasStock) C.PrimarySoft else C.Subtle)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.size(42.dp).clip(CircleShape).background(item.soft), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(item.soft), contentAlignment = Alignment.Center) {
                 NIcon(item.icon, size = 22.dp)
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 item.name,
-                style = T.CaptionBold,
+                style = T.BodyBold,
                 color = C.TextPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "x${item.amount}",
+                style = T.Caption,
+                color = C.TextSecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -221,7 +216,7 @@ private fun ShopSkeleton() {
     ) {
         Spacer(Modifier.height(8.dp))
         SkeletonBlock(Modifier.width(96.dp).height(14.dp))
-        SkeletonBlock(Modifier.size(128.dp), RoundedCornerShape(D.RadiusLg))
+        SkeletonBlock(Modifier.size(144.dp), RoundedCornerShape(D.RadiusLg))
         repeat(2) {
             Spacer(Modifier.height(8.dp))
             SkeletonBlock(Modifier.width(120.dp).height(14.dp))
