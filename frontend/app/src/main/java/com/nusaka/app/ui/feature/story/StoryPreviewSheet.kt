@@ -105,7 +105,6 @@ internal fun StoryPreviewSheet(
                 val read = (story.lastReadPage ?: 1).coerceIn(1, maxOf(story.pageCount, 1))
                 NusakaProgressBar(read / maxOf(story.pageCount, 1).toFloat(), Modifier.fillMaxWidth(), height = 8.dp, fill = C.Danger)
             }
-            Spacer(Modifier.height(8.dp))
             StatusLine(story, downloading)
             error?.let {
                 Spacer(Modifier.height(8.dp))
@@ -133,10 +132,10 @@ private fun StatusLine(story: Story, downloading: Boolean) {
     val (text, color) = when {
         downloading -> "Mengunduh cerita…" to C.SecondaryText
         story.download != null -> "Tersimpan offline (${formatBytes(story.download.sizeBytes)})" to C.SuccessStrong
-        story.isCompleted -> "Sudah selesai dibaca" to C.SuccessStrong
         story.isInProgress -> "Halaman ${story.lastReadPage}/${story.pageCount}" to C.SecondaryText
         else -> return
     }
+    Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         if (story.download != null && !downloading) { NIcon(NusakaIcons.Check, size = 14.dp, tint = C.SuccessStrong); Spacer(Modifier.width(4.dp)) }
         Text(text, style = T.Label, color = color)
