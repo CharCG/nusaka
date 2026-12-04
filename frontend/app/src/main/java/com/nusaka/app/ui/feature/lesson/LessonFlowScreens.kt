@@ -147,41 +147,46 @@ internal fun UnitDoneView(vm: LessonViewModel, onContinue: () -> Unit) {
     val stats = vm.result?.stats
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().background(C.Primary).statusBarsPadding().navigationBarsPadding()) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = D.ScreenMargin, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            GaruWithFlag(Modifier.size(170.dp))
-            Text("UNIT ${p?.unitOrder ?: ""} SELESAI", style = T.CaptionBold, color = C.PrimaryInk)
-            Text(p?.unitTitle ?: vm.title, style = T.H2, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-            Spacer(Modifier.height(6.dp))
-            Text("Kamu menamatkan ${p?.totalInUnit ?: "semua"} pelajaran di unit ini. Hebat!", style = T.Body, color = C.PrimaryInk, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(16.dp))
-            vm.newBadges.forEach { b ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                        .clip(RoundedCornerShape(D.RadiusLg))
-                        .background(C.Surface)
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(C.Xp), contentAlignment = Alignment.Center) { NIcon(NusakaIcons.Achievement, size = 28.dp) }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Lencana baru: ${b.name}", style = T.BodyBold)
-                        b.description?.let { Text(it, style = T.Caption, color = C.TextSecondary) }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val minH = maxHeight
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH)
+                    .padding(horizontal = D.ScreenMargin, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                GaruWithFlag(Modifier.size(170.dp))
+                Text("UNIT ${p?.unitOrder ?: ""} SELESAI", style = T.CaptionBold, color = C.PrimaryInk)
+                Text(p?.unitTitle ?: vm.title, style = T.H2, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+                Spacer(Modifier.height(6.dp))
+                Text("Kamu menamatkan ${p?.totalInUnit ?: "semua"} pelajaran di unit ini. Hebat!", style = T.Body, color = C.PrimaryInk, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                vm.newBadges.forEach { b ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp)
+                            .clip(RoundedCornerShape(D.RadiusLg))
+                            .background(C.Surface)
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(C.Xp), contentAlignment = Alignment.Center) { NIcon(NusakaIcons.Achievement, size = 28.dp) }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Lencana baru: ${b.name}", style = T.BodyBold)
+                            b.description?.let { Text(it, style = T.Caption, color = C.TextSecondary) }
+                        }
                     }
                 }
-            }
-            p?.nextUnitTitle?.let {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(D.RadiusLg)).background(C.PrimarySoft).padding(14.dp)) {
-                    Text("BERIKUTNYA", style = T.CaptionBold, color = C.SecondaryText)
-                    Text("Unit ${p.unitOrder + 1}: $it", style = T.BodyBold)
+                p?.nextUnitTitle?.let {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(D.RadiusLg)).background(C.PrimarySoft).padding(14.dp)) {
+                        Text("BERIKUTNYA", style = T.CaptionBold, color = C.SecondaryText)
+                        Text("Unit ${p.unitOrder + 1}: $it", style = T.BodyBold)
+                    }
                 }
             }
         }
