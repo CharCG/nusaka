@@ -42,7 +42,6 @@ object NusakaIcons {
     val Target = NusakaIcon(R.drawable.icon_target)
     val Timer = NusakaIcon(R.drawable.icon_timer)
     val Trophy = NusakaIcon(R.drawable.icon_trophy)
-    val Achievement = NusakaIcon(R.drawable.icon_achievement)
 
     val Back = NusakaIcon(R.drawable.icon_back)
     val Close = NusakaIcon(R.drawable.icon_close)

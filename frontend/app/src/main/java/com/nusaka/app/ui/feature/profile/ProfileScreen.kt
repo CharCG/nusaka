@@ -2,6 +2,7 @@ package com.nusaka.app.ui.feature.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,10 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.nusaka.app.domain.model.Achievement
 import com.nusaka.app.ui.common.*
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
@@ -43,17 +46,18 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
 
     StateContent(vm.state, onRetry = { vm.load() }, loading = { ProfileSkeleton() }) { data ->
         val user = data.user
+        val pagePad = Modifier.padding(horizontal = D.ScreenMargin)
         Column(
             Modifier.fillMaxSize().background(C.Page).verticalScroll(rememberScrollState())
-                .padding(start = D.ScreenMargin, end = D.ScreenMargin, top = 8.dp, bottom = D.BottomNavClearance),
+                .padding(top = 8.dp, bottom = D.BottomNavClearance),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(pagePad, verticalAlignment = Alignment.CenterVertically) {
                 Text("Profil", style = T.H2, modifier = Modifier.weight(1f).semantics { heading() })
                 NusakaIconButton(NusakaIcons.Settings, "Pengaturan", onOpenSettings, tint = C.TextPrimary)
             }
             Spacer(Modifier.height(12.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(pagePad, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.clip(CircleShape).border(4.dp, C.PrimarySoft, CircleShape).padding(4.dp)) {
                     InitialAvatar(user.displayName, 72.dp, bg = C.Primary)
                 }
@@ -67,34 +71,28 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
                 }
             }
 
-            SectionTitle("Statistik")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTitle("Statistik", pagePad)
+            Row(pagePad.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(NusakaIcons.Streak, "${user.stats.currentStreak}", "Hari beruntun", C.StreakSoft, Modifier.weight(1f))
                 StatTile(NusakaIcons.Xp, "${user.stats.xp}", "Total XP", C.PrimarySoft, Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(pagePad.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(NusakaIcons.Book, "${data.storiesDone ?: 0}", "Cerita selesai", C.Subtle, Modifier.weight(1f), tint = C.TextPrimary)
                 StatTile(NusakaIcons.Gem, "${user.stats.gems}", "Permata", C.GemSoft, Modifier.weight(1f), tint = C.Gem,
                     onClick = onOpenShop, clickLabel = "Buka toko")
             }
 
-            SectionTitle("Bahasa yang dipelajari")
-            LanguageCard(data)
+            SectionTitle("Bahasa yang dipelajari", pagePad)
+            LanguageCard(data, pagePad)
 
             if (user.achievements.isNotEmpty()) {
-                SectionTitle("Pencapaian")
-                user.achievements.forEach { a ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(C.PrimarySoft), contentAlignment = Alignment.Center) {
-                            NIcon(NusakaIcons.Achievement, size = 24.dp)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(a.name, style = T.BodyBold)
-                            a.description?.let { Text(it, style = T.Caption, color = C.TextSecondary) }
-                        }
-                    }
+                SectionTitle("Pencapaian", pagePad)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = D.ScreenMargin),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    user.achievements.forEach { a -> AchievementCard(a) }
                 }
             }
         }
@@ -104,10 +102,41 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
 private val JoinedFormat = DateTimeFormatter.ofPattern("MMM yyyy", Locale("id", "ID"))
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Spacer(Modifier.height(D.SectionGap))
-    Text(text, style = T.H4, modifier = Modifier.semantics { heading() })
+    Text(text, style = T.H4, modifier = modifier.semantics { heading() })
     Spacer(Modifier.height(12.dp))
+}
+
+@Composable
+private fun AchievementCard(achievement: Achievement, modifier: Modifier = Modifier) {
+    NusakaCard(modifier.semantics(mergeDescendants = true) {}) {
+        Column(
+            Modifier.size(136.dp).padding(14.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                achievement.name,
+                style = T.BodyBold,
+                color = C.TextPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            achievement.description?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    it,
+                    style = T.Caption,
+                    color = C.TextSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -134,10 +163,10 @@ private fun StatTile(
 }
 
 @Composable
-private fun LanguageCard(data: ProfileData) {
+private fun LanguageCard(data: ProfileData, modifier: Modifier = Modifier) {
     val label = languageLabel(data.languageName, data.languageCode).ifBlank { "Belum dipilih" }
     val avatar = data.languageName.ifBlank { data.languageCode }.ifBlank { "?" }
-    NusakaCard(Modifier.fillMaxWidth()) {
+    NusakaCard(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             InitialAvatar(avatar, 44.dp, bg = C.Primary)
             Spacer(Modifier.width(12.dp))
@@ -190,13 +219,6 @@ private fun ProfileSkeleton() {
         SkeletonBlock(Modifier.width(180.dp).height(20.dp))
         SkeletonBlock(Modifier.fillMaxWidth().height(80.dp), RoundedCornerShape(D.RadiusLg))
         SkeletonBlock(Modifier.width(120.dp).height(20.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SkeletonBlock(Modifier.size(44.dp), CircleShape)
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SkeletonBlock(Modifier.width(140.dp).height(14.dp))
-                SkeletonBlock(Modifier.width(180.dp).height(11.dp))
-            }
-        }
+        SkeletonBlock(Modifier.size(136.dp), RoundedCornerShape(D.RadiusLg))
     }
 }

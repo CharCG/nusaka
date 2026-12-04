@@ -162,24 +162,16 @@ internal fun UnitDoneView(vm: LessonViewModel, onContinue: () -> Unit) {
                 Text("Kamu menamatkan ${p?.totalInUnit ?: "semua"} pelajaran di unit ini. Hebat!", style = T.Body, color = C.PrimaryInk, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
                 vm.newBadges.forEach { b ->
-                    Row(
+                    Column(
                         Modifier
                             .fillMaxWidth()
                             .padding(bottom = 10.dp)
                             .clip(RoundedCornerShape(D.RadiusLg))
                             .background(C.Surface)
                             .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(C.Xp), contentAlignment = Alignment.Center) { NIcon(NusakaIcons.Achievement, size = 28.dp) }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("Lencana baru: ${b.name}", style = T.BodyBold)
-                            b.description?.let { Text(it, style = T.Caption, color = C.TextSecondary) }
-                        }
+                        Text("Lencana baru: ${b.name}", style = T.BodyBold)
+                        b.description?.let { Text(it, style = T.Caption, color = C.TextSecondary) }
                     }
                 }
                 p?.nextUnitTitle?.let {
