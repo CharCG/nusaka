@@ -37,7 +37,6 @@ import com.nusaka.app.ui.theme.NusakaType as T
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: ProfileViewModel = hiltViewModel()) {
     LifecycleResumeEffect(Unit) { vm.load(); onPauseOrDispose { } }
@@ -65,16 +64,6 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
                         listOfNotNull("@${user.username}", user.joinedAt?.let { "Bergabung " + it.format(JoinedFormat) }).joinToString("\n"),
                         style = T.Caption, color = C.TextSecondary, maxLines = 2,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        data.rank?.let { Chip("Peringkat #$it", C.Subtle, C.TextPrimary) }
-                        if (user.streakFreeze > 0 && data.storiesDone != null) {
-                            Chip("Pembeku ${user.streakFreeze}", C.Subtle, C.TextPrimary)
-                        }
-                    }
                 }
             }
 
@@ -85,11 +74,7 @@ fun ProfileScreen(onOpenShop: () -> Unit, onOpenSettings: () -> Unit, vm: Profil
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (data.storiesDone != null) {
-                    StatTile(NusakaIcons.Book, "${data.storiesDone}", "Cerita selesai", C.Subtle, Modifier.weight(1f), tint = C.TextPrimary)
-                } else {
-                    StatTile(NusakaIcons.StreakFreeze, "${user.streakFreeze}", "Pembeku beruntun", C.Subtle, Modifier.weight(1f))
-                }
+                StatTile(NusakaIcons.Book, "${data.storiesDone ?: 0}", "Cerita selesai", C.Subtle, Modifier.weight(1f), tint = C.TextPrimary)
                 StatTile(NusakaIcons.Gem, "${user.stats.gems}", "Permata", C.GemSoft, Modifier.weight(1f), tint = C.Gem,
                     onClick = onOpenShop, clickLabel = "Buka toko")
             }
@@ -123,12 +108,6 @@ private fun SectionTitle(text: String) {
     Spacer(Modifier.height(D.SectionGap))
     Text(text, style = T.H4, modifier = Modifier.semantics { heading() })
     Spacer(Modifier.height(12.dp))
-}
-
-@Composable
-private fun Chip(text: String, bg: Color, fg: Color) {
-    Text(text, style = T.CaptionBold, color = fg, maxLines = 1,
-        modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 3.dp))
 }
 
 @Composable
@@ -200,7 +179,6 @@ private fun ProfileSkeleton() {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SkeletonBlock(Modifier.width(160.dp).height(22.dp))
                 SkeletonBlock(Modifier.width(110.dp).height(12.dp))
-                SkeletonBlock(Modifier.width(140.dp).height(22.dp), CircleShape)
             }
         }
         SkeletonBlock(Modifier.width(100.dp).height(20.dp))

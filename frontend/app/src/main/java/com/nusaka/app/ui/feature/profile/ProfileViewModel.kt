@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nusaka.app.domain.model.LearningPath
 import com.nusaka.app.domain.model.User
-import com.nusaka.app.domain.repository.LeaderboardRepository
 import com.nusaka.app.domain.repository.LearningRepository
 import com.nusaka.app.domain.repository.PreferencesRepository
 import com.nusaka.app.domain.repository.StoryRepository
@@ -26,7 +25,6 @@ data class UnitProgress(val order: Int, val done: Int, val total: Int) {
 data class ProfileData(
     val user: User,
     val storiesDone: Int?,
-    val rank: Int?,
     val languageCode: String,
     val languageName: String,
     val unit: UnitProgress?,
@@ -36,7 +34,6 @@ data class ProfileData(
 class ProfileViewModel @Inject constructor(
     private val users: UserRepository,
     private val stories: StoryRepository,
-    private val leaderboard: LeaderboardRepository,
     private val learning: LearningRepository,
     private val prefs: PreferencesRepository,
 ) : ViewModel() {
@@ -48,7 +45,6 @@ class ProfileViewModel @Inject constructor(
             val p = prefs.current()
             val user = async { users.getProfile() }
             val storyList = async { stories.getStories() }
-            val board = async { leaderboard.getMyRank() }
             val pathDeferred = p.languageCode?.let { saved ->
                 async { saved to learning.getPath(saved).getOrNull() }
             }
@@ -71,7 +67,6 @@ class ProfileViewModel @Inject constructor(
                         ProfileData(
                             user = u,
                             storiesDone = storyList.await().getOrNull()?.count { it.isCompleted },
-                            rank = board.await().getOrNull()?.rank,
                             languageCode = code.orEmpty(),
                             languageName = resolvedName,
                             unit = path?.currentUnit(),
