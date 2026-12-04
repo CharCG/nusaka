@@ -21,14 +21,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.nusaka.app.domain.model.ShopItem
@@ -38,6 +38,7 @@ import com.nusaka.app.ui.common.NIcon
 import com.nusaka.app.ui.common.NusakaButton
 import com.nusaka.app.ui.common.NusakaCard
 import com.nusaka.app.ui.common.NusakaDialog
+import com.nusaka.app.ui.common.NusakaIcon
 import com.nusaka.app.ui.common.NusakaIconButton
 import com.nusaka.app.ui.common.NusakaIcons
 import com.nusaka.app.ui.common.SkeletonBlock
@@ -48,6 +49,8 @@ import com.nusaka.app.ui.common.shimmer
 import com.nusaka.app.ui.theme.NusakaColors as C
 import com.nusaka.app.ui.theme.NusakaDimens as D
 import com.nusaka.app.ui.theme.NusakaType as T
+
+private data class InventoryItem(val icon: NusakaIcon, val name: String, val amount: Int, val soft: Color)
 
 private val sections = listOf(
     ShopItemType.ENERGY to "Energi",
@@ -77,15 +80,37 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
         Box(Modifier.weight(1f)) {
             StateContent(vm.state, onRetry = { vm.load() }, loading = { ShopSkeleton() }) { data ->
                 val gems = data.user.stats.gems
+                val inventory = listOf(
+                    InventoryItem(NusakaIcons.StreakFreeze, "Pembeku Beruntun", data.user.streakFreeze, C.Subtle),
+                )
                 LazyColumn(
                     contentPadding = PaddingValues(start = D.ScreenMargin, end = D.ScreenMargin, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item(key = "h-inventory") {
+                        Text(
+                            "Inventaris",
+                            style = T.Label,
+                            color = C.TextSecondary,
+                            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                        )
+                    }
+                    items(inventory.chunked(2), key = { row -> "inv-" + row.joinToString("-") { it.name } }) { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { inv -> InventoryCard(inv, Modifier.weight(1f)) }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
                     sections.forEach { (type, label) ->
                         val list = data.items.filter { it.type == type }
                         if (list.isNotEmpty()) {
                             item(key = "h-$type") {
-                                Text(label, style = T.Label, color = C.TextSecondary, modifier = Modifier.padding(top = 12.dp))
+                                Text(
+                                    label,
+                                    style = T.Label,
+                                    color = C.TextSecondary,
+                                    modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                                )
                             }
                             items(list, key = { it.id }) { item ->
                                 ShopRow(
@@ -99,6 +124,44 @@ fun ShopScreen(onBack: () -> Unit, vm: ShopViewModel = hiltViewModel()) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InventoryCard(item: InventoryItem, modifier: Modifier = Modifier) {
+    val hasStock = item.amount > 0
+    NusakaCard(
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = "${item.name}, jumlah ${item.amount}"
+        },
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(item.soft), contentAlignment = Alignment.Center) {
+                    NIcon(item.icon, size = 22.dp)
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "x${item.amount}",
+                    style = T.Label,
+                    color = if (hasStock) C.SecondaryText else C.TextSecondary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (hasStock) C.PrimarySoft else C.Subtle)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+            Text(
+                item.name,
+                style = T.Label,
+                color = C.TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -141,6 +204,12 @@ private fun ShopSkeleton() {
         Modifier.fillMaxSize().shimmer().padding(horizontal = D.ScreenMargin).semantics { contentDescription = "Memuat toko" },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Spacer(Modifier.height(8.dp))
+        SkeletonBlock(Modifier.width(96.dp).height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SkeletonBlock(Modifier.weight(1f).height(94.dp), RoundedCornerShape(D.RadiusLg))
+            Spacer(Modifier.weight(1f))
+        }
         repeat(2) {
             Spacer(Modifier.height(8.dp))
             SkeletonBlock(Modifier.width(120.dp).height(14.dp))
