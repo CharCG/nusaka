@@ -306,11 +306,17 @@ export class StoriesService {
             data: {
               xp: { increment: STORY_COMPLETION_XP },
             },
-            select: { xp: true },
+            select: {
+              xp: true,
+              currentStreak: true,
+            },
           })
         : await tx.userStats.findUnique({
             where: { userId },
-            select: { xp: true },
+            select: {
+              xp: true,
+              currentStreak: true,
+            },
           });
 
       if (!stats) {
