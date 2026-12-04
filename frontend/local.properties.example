@@ -1,4 +1,1 @@
-# Backend API base URL (trailing slash optional; Gradle appends one if missing).
-# With localhost:3000 on an Android emulator or USB device, run: adb reverse tcp:3000 tcp:3000
-# Or on an Android emulator without adb reverse, use: http://10.0.2.2:3000/api/
-nusaka.baseUrl=http://localhost:3000/api/
+nusaka.baseUrl=
