@@ -115,7 +115,7 @@ fun SettingsScreen(
                     NavRow("Jam pengingat", "%02d.%02d".format(prefs.reminderHour, prefs.reminderMinute)) { sheet = Sheet.Time }
                 }
                 Spacer(Modifier.height(20.dp))
-                NusakaButton("Keluar", onClick = { sheet = Sheet.Logout }, style = ButtonStyle.Tertiary)
+                NusakaButton("Keluar", onClick = { sheet = Sheet.Logout }, style = ButtonStyle.Danger)
                 Spacer(Modifier.height(8.dp))
                 Text("Nusaka v${BuildConfig.VERSION_NAME}", style = T.Caption, color = C.TextSecondary,
                     modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -158,8 +158,13 @@ fun SettingsScreen(
         Sheet.Logout -> NusakaDialog(
             title = "Keluar dari Nusaka?",
             message = "Progresmu tetap aman. Masuk lagi kapan saja.",
-            confirmText = "Keluar", confirmStyle = ButtonStyle.Danger, onConfirm = { sheet = null; vm.logout() },
-            dismissText = "Batal", onDismiss = { sheet = null },
+            confirmText = "Keluar",
+            confirmStyle = ButtonStyle.GhostDanger,
+            onConfirm = { sheet = null; vm.logout() },
+            dismissText = "Batal",
+            dismissStyle = ButtonStyle.Tertiary,
+            dismissFirst = true,
+            onDismiss = { sheet = null },
         )
         null -> Unit
     }

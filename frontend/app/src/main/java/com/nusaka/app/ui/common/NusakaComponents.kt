@@ -101,7 +101,7 @@ fun DepthSurface(
     }
 }
 
-enum class ButtonStyle { Primary, Secondary, Tertiary, Outline, Ghost, Success, Danger, Disabled }
+enum class ButtonStyle { Primary, Secondary, Tertiary, Outline, Ghost, GhostDanger, Success, Danger, Disabled }
 
 enum class ButtonSize { Large, Small }
 
@@ -113,6 +113,7 @@ private fun ButtonStyle.colors() = when (this) {
     ButtonStyle.Tertiary -> ButtonColors(C.Surface, C.DepthNeutral, C.TextPrimary, C.DepthNeutral)
     ButtonStyle.Outline -> ButtonColors(C.Surface, C.PrimaryDepth, C.TextPrimary, C.PrimaryDepth)
     ButtonStyle.Ghost -> ButtonColors(C.Surface, C.DepthNeutral, C.SecondaryText)
+    ButtonStyle.GhostDanger -> ButtonColors(Color.Transparent, null, C.DangerText)
     ButtonStyle.Success -> ButtonColors(C.SuccessStrong, C.SuccessDepth, C.OnColor)
     ButtonStyle.Danger -> ButtonColors(C.Danger, C.DangerDepth, C.TextPrimary)
     ButtonStyle.Disabled -> ButtonColors(C.Border, null, C.TextSecondary)
@@ -684,6 +685,8 @@ fun NusakaDialog(
     dismissText: String? = null,
     icon: NusakaIcon? = null,
     confirmStyle: ButtonStyle = ButtonStyle.Primary,
+    dismissStyle: ButtonStyle = ButtonStyle.Ghost,
+    dismissFirst: Boolean = false,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -701,8 +704,13 @@ fun NusakaDialog(
             if (message != null) Text(message, style = T.Body, color = C.TextSecondary, textAlign = TextAlign.Center)
             content?.invoke(this)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NusakaButton(confirmText, onClick = onConfirm, style = confirmStyle)
-                if (dismissText != null) NusakaButton(dismissText, onClick = onDismiss, style = ButtonStyle.Ghost)
+                if (dismissFirst && dismissText != null) {
+                    NusakaButton(dismissText, onClick = onDismiss, style = dismissStyle)
+                    NusakaButton(confirmText, onClick = onConfirm, style = confirmStyle)
+                } else {
+                    NusakaButton(confirmText, onClick = onConfirm, style = confirmStyle)
+                    if (dismissText != null) NusakaButton(dismissText, onClick = onDismiss, style = dismissStyle)
+                }
             }
         }
     }
