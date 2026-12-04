@@ -117,7 +117,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(20.dp))
                 NusakaButton("Keluar", onClick = { sheet = Sheet.Logout }, style = ButtonStyle.Ghost)
                 Spacer(Modifier.height(8.dp))
-                Text("Nusaka versi ${BuildConfig.VERSION_NAME}", style = T.Caption, color = C.TextSecondary,
+                Text("Nusaka v${BuildConfig.VERSION_NAME}", style = T.Caption, color = C.TextSecondary,
                     modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
@@ -248,7 +248,6 @@ private fun ProfileDialog(nickname: String, username: String, vm: SettingsViewMo
     ) {
         NusakaTextField("Nama panggilan", nick, { nick = it }, placeholder = "Masukkan nama panggilan", error = vm.nicknameError,
             helper = "Tampil di profil dan papan peringkat", imeAction = ImeAction.Next, capitalization = KeyboardCapitalization.Words)
-        Spacer(Modifier.height(12.dp))
         NusakaTextField("Nama pengguna", name, { name = it.lowercase() }, placeholder = "Masukkan nama pengguna", error = vm.usernameError,
             helper = "3–30 karakter: huruf, angka, atau _", imeAction = ImeAction.Done,
             onImeAction = { vm.saveProfile(nick, name, onClose) })
