@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -153,13 +152,13 @@ private fun StoryLibrary(
     }
 }
 
-private data class CoverStyle(val face: Color, val depth: Color, val ink: Color)
+private data class CoverStyle(val face: Color, val ink: Color)
 
 private fun coverStyle(story: Story): CoverStyle = when {
-    !story.isUnlocked -> CoverStyle(C.Border, C.LockedDepth, C.TextSecondary)
-    story.isInProgress -> CoverStyle(C.Danger, C.DangerDepth, C.OnColor)
-    story.isCompleted || story.download != null -> CoverStyle(C.SuccessStrong, C.SuccessDepth, C.OnColor)
-    else -> CoverStyle(C.Primary, C.PrimaryDepth, C.TextPrimary)
+    !story.isUnlocked -> CoverStyle(C.Border, C.TextSecondary)
+    story.isInProgress -> CoverStyle(C.Danger, C.OnColor)
+    story.isCompleted || story.download != null -> CoverStyle(C.SuccessStrong, C.OnColor)
+    else -> CoverStyle(C.Primary, C.TextPrimary)
 }
 
 private fun Story.describe(): String = buildString {
@@ -222,8 +221,9 @@ private fun StoryCard(story: Story, modifier: Modifier, onClick: () -> Unit) {
 private fun BookCover(story: Story, c: CoverStyle) {
     val url = story.coverImageUrl
     var failed by remember(url) { mutableStateOf(false) }
-    Box(Modifier.size(width = 84.dp, height = 112.dp).clip(RoundedCornerShape(12.dp)).background(c.face)) {
-        if (!url.isNullOrBlank() && !failed) {
+    val showImage = !url.isNullOrBlank() && !failed
+    Box(Modifier.size(width = 84.dp, height = 112.dp).clip(RoundedCornerShape(12.dp)).background(if (showImage) C.Subtle else c.face)) {
+        if (showImage) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
                 contentDescription = null,
@@ -231,17 +231,15 @@ private fun BookCover(story: Story, c: CoverStyle) {
                 colorFilter = if (story.isUnlocked) null
                     else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
                 onError = { failed = true },
-                modifier = Modifier.fillMaxSize().padding(start = 6.dp).alpha(if (story.isUnlocked) 1f else 0.7f),
+                modifier = Modifier.fillMaxSize().alpha(if (story.isUnlocked) 1f else 0.7f),
             )
         } else {
             Text(
                 story.title.trim().take(1).uppercase(), color = c.ink,
                 style = T.H2.copy(fontSize = 44.sp, lineHeight = 48.sp),
-                modifier = Modifier.align(Alignment.Center).padding(start = 8.dp),
+                modifier = Modifier.align(Alignment.Center),
             )
         }
-        Box(Modifier.fillMaxHeight().width(6.dp).background(c.face))
-        Box(Modifier.fillMaxHeight().padding(start = 6.dp).width(2.dp).background(c.depth))
         if (!story.isUnlocked) {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(CircleShape).background(C.Surface),
