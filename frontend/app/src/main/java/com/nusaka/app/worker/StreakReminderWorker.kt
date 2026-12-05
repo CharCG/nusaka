@@ -18,9 +18,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.nusaka.app.MainActivity
-import com.nusaka.app.data.local.LearningPrefsStore
-import com.nusaka.app.domain.model.DailyGoal
-import com.nusaka.app.domain.repository.ReminderScheduler
+import com.nusaka.app.core.storage.DailyGoal
+import com.nusaka.app.core.storage.LearningPreferencesStore
+import com.nusaka.app.core.system.ReminderScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -30,7 +30,7 @@ import javax.inject.Singleton
 class StreakReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        val prefs = LearningPrefsStore(ctx).current()
+        val prefs = LearningPreferencesStore(ctx).current()
         if (!prefs.reminderEnabled) return Result.success()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -41,7 +41,7 @@ class StreakReminderWorker(context: Context, params: WorkerParameters) : Corouti
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.star_on)
             .setContentTitle("Jaga beruntunmu! 🔥")
-            .setContentText("Luangkan $minutes menit hari ini untuk belajar bersama Garu.")
+            .setContentText("Luangkan $minutes menit bareng Garu hari ini.")
             .setContentIntent(intent)
             .setAutoCancel(true)
             .build()

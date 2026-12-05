@@ -12,8 +12,7 @@ plugins {
 val nusakaProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-val nusakaBaseUrl: String = nusakaProps.getProperty("nusaka.baseUrl", "http://10.0.2.2:3000/api/").trim().let { url -> if (url.endsWith("/")) url else "$url/" }
-val nusakaUseFake: Boolean = nusakaProps.getProperty("nusaka.useFakeData", "true").trim().toBoolean()
+val nusakaBaseUrl: String = nusakaProps.getProperty("nusaka.baseUrl", "http://localhost:3000/api/").trim().let { url -> if (url.endsWith("/")) url else "$url/" }
 
 android {
     namespace = "com.nusaka.app"
@@ -27,12 +26,13 @@ android {
         versionName = "1.0"
 
         buildConfigField("String", "BASE_URL", "\"$nusakaBaseUrl\"")
-        buildConfigField("boolean", "USE_FAKE_DATA", nusakaUseFake.toString())
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {

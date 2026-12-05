@@ -64,6 +64,7 @@ export class UsersService {
       const reconciled = await this.streaksService.reconcileUserStreak(userId);
       user.stats.currentStreak = reconciled.currentStreak;
       user.stats.longestStreak = reconciled.longestStreak;
+      user.stats.lastStreakDate = reconciled.lastStreakDate;
 
       if (user.inventory && reconciled.streakFreeze !== undefined) {
         user.inventory.streakFreeze = reconciled.streakFreeze;
@@ -79,6 +80,9 @@ export class UsersService {
             gems: user.stats.gems,
             currentStreak: user.stats.currentStreak,
             longestStreak: user.stats.longestStreak,
+            lastStreakDate: user.stats.lastStreakDate
+              ? user.stats.lastStreakDate.toISOString().slice(0, 10)
+              : null,
           }
         : null,
     };

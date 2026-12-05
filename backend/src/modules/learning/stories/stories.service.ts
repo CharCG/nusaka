@@ -26,6 +26,7 @@ export class StoriesService {
           id: true,
           title: true,
           description: true,
+          coverImageUrl: true,
           language: {
             select: {
               id: true,
@@ -58,6 +59,7 @@ export class StoriesService {
         id: story.id,
         title: story.title,
         description: story.description,
+        coverImageUrl: story.coverImageUrl,
         language: story.language,
         pageCount: story._count.pages,
         unlockPrice: STORY_UNLOCK_COST_GEMS,
@@ -77,6 +79,14 @@ export class StoriesService {
       select: {
         id: true,
         title: true,
+        coverImageUrl: true,
+        language: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+          },
+        },
         progresses: {
           where: { userId },
           select: { unlockedAt: true },
@@ -98,6 +108,7 @@ export class StoriesService {
         id: true,
         order: true,
         content: true,
+        imageUrl: true,
       },
       orderBy: { order: 'asc' },
     });
@@ -105,6 +116,8 @@ export class StoriesService {
     return {
       id: story.id,
       title: story.title,
+      coverImageUrl: story.coverImageUrl,
+      language: story.language,
       pages,
     };
   }
@@ -293,11 +306,17 @@ export class StoriesService {
             data: {
               xp: { increment: STORY_COMPLETION_XP },
             },
-            select: { xp: true },
+            select: {
+              xp: true,
+              currentStreak: true,
+            },
           })
         : await tx.userStats.findUnique({
             where: { userId },
-            select: { xp: true },
+            select: {
+              xp: true,
+              currentStreak: true,
+            },
           });
 
       if (!stats) {

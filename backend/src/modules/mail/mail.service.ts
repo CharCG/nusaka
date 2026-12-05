@@ -11,20 +11,27 @@ export class MailService {
     this.resendClient = new Resend(this.config.getOrThrow<string>('RESEND_API_KEY'));
   }
 
-  async sendPasswordReset(email: string, resetUrl: string): Promise<void> {
+  async sendPasswordResetOtp(email: string, otp: string, expiresInMinutes: number): Promise<void> {
     const { error } = await this.resendClient.emails.send({
       from: this.config.getOrThrow<string>('EMAIL_FROM'),
       to: email,
-      subject: 'Reset Your Password',
+      subject: 'Kode Atur Ulang Kata Sandi Nusaka',
       html: `
-        <p>You requested to reset your password.</p>
-        <p><a href="${resetUrl}">Reset Password</a></p>
-        <p>If you did not request this, you can ignore this email.</p>
+        <p>Kamu meminta untuk mengatur ulang kata sandi akun Nusaka.</p>
+        <p>Masukkan kode OTP berikut ke dalam aplikasi:</p>
+        <p style="font-family:monospace;font-size:28px;font-weight:700;letter-spacing:6px;margin:16px 0;">${otp}</p>
+        <p>Kode ini berlaku selama ${expiresInMinutes} menit. Jangan bagikan kode ini kepada siapa pun.</p>
+        <p>Jika kamu tidak meminta atur ulang kata sandi, abaikan email ini.</p>
       `,
+      text:
+        `Kamu meminta untuk mengatur ulang kata sandi akun Nusaka.\n\n` +
+        `Kode OTP: ${otp}\n\n` +
+        `Kode ini berlaku selama ${expiresInMinutes} menit. Jangan bagikan kode ini kepada siapa pun.\n` +
+        `Jika kamu tidak meminta atur ulang kata sandi, abaikan email ini.`,
     });
 
     if (error) {
-      this.logger.error('Failed to send password reset email', `${error.name}: ${error.message}`);
+      this.logger.error('Failed to send password reset OTP email', `${error.name}: ${error.message}`);
       throw new InternalServerErrorException('Failed to send password reset email');
     }
   }

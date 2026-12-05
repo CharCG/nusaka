@@ -104,6 +104,7 @@ describe('StreaksService', () => {
       expect(result).toEqual({
         currentStreak: 5,
         longestStreak: 5,
+        lastStreakDate: yesterday,
         streakFreeze: 1,
       });
     });
@@ -140,6 +141,7 @@ describe('StreaksService', () => {
       expect(result).toEqual({
         currentStreak: 0,
         longestStreak: 10,
+        lastStreakDate: fiveDaysAgo,
         streakFreeze: 0,
       });
     });
