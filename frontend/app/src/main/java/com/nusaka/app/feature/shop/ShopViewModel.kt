@@ -14,6 +14,7 @@ import com.nusaka.app.core.ui.common.toUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,7 +31,14 @@ class ShopViewModel @Inject constructor(
     var message by mutableStateOf<ShopMessage?>(null); private set
     var buyingId by mutableStateOf<String?>(null); private set
 
-    init { load() }
+    init {
+        viewModelScope.launch {
+            users.user.filterNotNull().collect { u ->
+                (state as? UiState.Success)?.let { state = UiState.Success(it.data.copy(user = u)) }
+            }
+        }
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         if (state !is UiState.Success) state = UiState.Loading

@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import com.nusaka.app.core.model.InsufficientEnergyException
 import com.nusaka.app.core.model.StreakWeek
 import com.nusaka.app.core.model.WeekDay
-import com.nusaka.app.core.storage.PreferencesRepository
 import com.nusaka.app.core.system.SpeechPlayer
 import com.nusaka.app.feature.profile.Achievement
 import com.nusaka.app.feature.profile.User
@@ -42,7 +41,6 @@ class LessonViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val learning: LearningRepository,
     private val users: UserRepository,
-    private val prefs: PreferencesRepository,
     private val shop: ShopRepository,
     private val speech: SpeechPlayer,
 ) : ViewModel() {
@@ -89,7 +87,7 @@ class LessonViewModel @Inject constructor(
         phase = LessonPhase.Loading; error = null
         coroutineScope {
             val profile = async { users.getProfile().getOrNull() }
-            val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
+            val code = learning.resolveActiveLanguage().getOrNull()?.code
             val path = async { code?.let { learning.getPath(it).getOrNull() } }
             val started = learning.startLesson(lessonId)
             before = profile.await()
@@ -122,7 +120,7 @@ class LessonViewModel @Inject constructor(
     }
 
     private suspend fun loadRefill() {
-        val u = before ?: users.getProfile().getOrNull()
+        val u = before ?: users.user.value ?: users.getProfile().getOrNull()
         energy = u?.stats?.energy ?: 0; gems = u?.stats?.gems ?: 0
         val packs = shop.getItems().getOrNull()?.filter { it.type == ShopItemType.ENERGY }.orEmpty()
         refill = packs.filter { it.price <= gems }.minByOrNull { it.price } ?: packs.minByOrNull { it.price }
@@ -211,7 +209,7 @@ class LessonViewModel @Inject constructor(
     private suspend fun afterFinish(s: LessonSession, r: LessonResult) = coroutineScope {
         val profile = async { users.getProfile().getOrNull() }
         val path = if (unitDoneBefore) null else async {
-            val code = prefs.current().languageCode ?: learning.getLanguages().getOrNull()?.firstOrNull()?.code
+            val code = learning.resolveActiveLanguage().getOrNull()?.code
             code?.let { learning.getPath(it).getOrNull() }
         }
         result = r

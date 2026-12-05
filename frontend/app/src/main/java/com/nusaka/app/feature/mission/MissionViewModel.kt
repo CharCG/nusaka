@@ -5,11 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nusaka.app.feature.mission.Quest
-import com.nusaka.app.feature.mission.QuestRepository
-import com.nusaka.app.feature.mission.RewardRepository
 import com.nusaka.app.core.ui.common.UiState
 import com.nusaka.app.core.ui.common.toUiState
+import com.nusaka.app.feature.profile.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -20,6 +18,7 @@ import javax.inject.Inject
 class MissionViewModel @Inject constructor(
     private val quests: QuestRepository,
     private val rewards: RewardRepository,
+    private val users: UserRepository,
 ) : ViewModel() {
     var state by mutableStateOf<UiState<List<Quest>>>(UiState.Loading); private set
     var claiming by mutableStateOf<String?>(null); private set
@@ -44,7 +43,10 @@ class MissionViewModel @Inject constructor(
         claiming = quest.id
         viewModelScope.launch {
             quests.claim(quest.id).fold(
-                onSuccess = { messageTitle = "Misi"; messageIsError = false; message = rewardText(quest) },
+                onSuccess = {
+                    messageTitle = "Misi"; messageIsError = false; message = rewardText(quest)
+                    launch { users.getProfile() }
+                },
                 onFailure = { messageTitle = "Gagal"; messageIsError = true; message = it.message },
             )
             state = quests.getQuests().toUiState()
@@ -64,6 +66,7 @@ class MissionViewModel @Inject constructor(
                     messageTitle = "Hadiah Harian"
                     messageIsError = false
                     message = dailyRewardText(claim.energy, claim.gems)
+                    launch { users.getProfile() }
                 },
                 onFailure = {
                     messageTitle = "Gagal"

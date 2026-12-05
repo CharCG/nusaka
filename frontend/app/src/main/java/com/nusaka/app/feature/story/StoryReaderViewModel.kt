@@ -9,11 +9,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nusaka.app.core.model.NoConnectionException
-import com.nusaka.app.feature.story.StoryCompletion
-import com.nusaka.app.feature.story.StoryContent
 import com.nusaka.app.core.system.SpeechPlayer
-import com.nusaka.app.feature.story.StoryRepository
 import com.nusaka.app.core.ui.common.UiState
+import com.nusaka.app.feature.profile.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,6 +28,7 @@ class StoryReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: StoryRepository,
     private val speech: SpeechPlayer,
+    private val users: UserRepository,
 ) : ViewModel() {
     private val storyId: String = checkNotNull(savedStateHandle["storyId"])
     private val pageArg: Int = savedStateHandle["page"] ?: -1
@@ -80,7 +79,10 @@ class StoryReaderViewModel @Inject constructor(
         completionPhase = StoryCompletionPhase.Submitting
         viewModelScope.launch {
             repo.completeStory(storyId).fold(
-                onSuccess = { completionPhase = StoryCompletionPhase.Done(it) },
+                onSuccess = {
+                    completionPhase = StoryCompletionPhase.Done(it)
+                    launch { users.getProfile() }
+                },
                 onFailure = {
                     val message = if (it is NoConnectionException) {
                         "Sambungkan internet untuk menyimpan hasil dan hadiahmu."

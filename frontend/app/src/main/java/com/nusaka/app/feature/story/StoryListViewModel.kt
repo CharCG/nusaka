@@ -13,6 +13,7 @@ import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.core.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,10 +24,16 @@ class StoryListViewModel @Inject constructor(
     private val repo: StoryRepository,
     private val users: UserRepository,
 ) : ViewModel() {
-    var stats by mutableStateOf<UserStats?>(null); private set
+    var stats by mutableStateOf(users.user.value?.stats); private set
+
+    init {
+        viewModelScope.launch {
+            users.user.filterNotNull().collect { stats = it.stats }
+        }
+    }
 
     private fun loadTopBar() = viewModelScope.launch {
-        users.getProfile().onSuccess { stats = it.stats }
+        users.getProfile()
     }
 
     var state by mutableStateOf<UiState<List<Story>>>(UiState.Loading); private set

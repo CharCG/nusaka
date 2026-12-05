@@ -7,6 +7,7 @@ import com.nusaka.app.core.network.safeApiCall
 import com.nusaka.app.core.storage.LearningPreferencesStore
 import com.nusaka.app.core.storage.TokenStore
 import com.nusaka.app.core.system.ReminderScheduler
+import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.feature.story.StoryLocalStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -30,12 +31,13 @@ class AuthRepositoryImpl @Inject constructor(
     private val storyLocalStore: StoryLocalStore,
     private val learningPrefsStore: LearningPreferencesStore,
     private val reminders: ReminderScheduler,
+    private val users: UserRepository,
 ) : AuthRepository {
     override val isLoggedIn: Flow<Boolean> = tokenStore.token.map { it != null }
 
     override suspend fun login(email: String, password: String): Result<Unit> =
         safeApiCall({ api.login(LoginRequest(email.trim(), password)) }) { it!! }
-            .map { tokenStore.saveTokens(it.accessToken, it.refreshToken); Unit }
+            .map { users.clear(); tokenStore.saveTokens(it.accessToken, it.refreshToken); Unit }
             .mapAuthError()
 
     override suspend fun register(username: String, nickname: String?, email: String, password: String): Result<Unit> =
@@ -58,7 +60,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun resetPassword(token: String, password: String): Result<Unit> =
         safeApiCall({ api.resetPassword(ResetPasswordRequest(token, password)) }) { }
             .mapAuthError()
-            .onSuccess { tokenStore.clearToken() }
+            .onSuccess { tokenStore.clearToken(); users.clear() }
 
     override suspend fun logout() {
         tokenStore.currentRefreshToken()?.let { r -> runCatching { api.logout(RefreshRequest(r)) } }
@@ -66,5 +68,6 @@ class AuthRepositoryImpl @Inject constructor(
         learningPrefsStore.disableReminder()
         reminders.disable()
         tokenStore.clearToken()
+        users.clear()
     }
 }

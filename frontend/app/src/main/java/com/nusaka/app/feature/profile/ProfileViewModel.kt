@@ -8,15 +8,13 @@ import androidx.lifecycle.viewModelScope
 import com.nusaka.app.core.model.StreakWeek
 import com.nusaka.app.core.model.WeekDay
 import com.nusaka.app.feature.learning.LearningPath
-import com.nusaka.app.feature.profile.User
 import com.nusaka.app.feature.learning.LearningRepository
-import com.nusaka.app.core.storage.PreferencesRepository
 import com.nusaka.app.feature.story.StoryRepository
-import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.core.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -40,45 +38,46 @@ class ProfileViewModel @Inject constructor(
     private val users: UserRepository,
     private val stories: StoryRepository,
     private val learning: LearningRepository,
-    private val prefs: PreferencesRepository,
 ) : ViewModel() {
     var state by mutableStateOf<UiState<ProfileData>>(UiState.Loading); private set
+
+    init {
+        viewModelScope.launch {
+            users.user.filterNotNull().collect { u ->
+                (state as? UiState.Success)?.let {
+                    state = UiState.Success(it.data.copy(user = u, week = streakWeekFor(u)))
+                }
+            }
+        }
+    }
+
+    private fun streakWeekFor(u: User): List<WeekDay> {
+        val today = LocalDate.now(ZoneOffset.UTC)
+        val lastStreak = u.stats.lastStreakDate ?: today.takeIf { u.stats.currentStreak > 0 }
+        return StreakWeek.of(today, u.stats.currentStreak, lastStreak).orEmpty()
+    }
 
     fun load() = viewModelScope.launch {
         if (state !is UiState.Success) state = UiState.Loading
         state = coroutineScope {
-            val p = prefs.current()
             val user = async { users.getProfile() }
             val storyList = async { stories.getStories() }
-            val pathDeferred = p.languageCode?.let { saved ->
-                async { saved to learning.getPath(saved).getOrNull() }
-            }
-
-            val (code, fallbackName, path) = if (pathDeferred != null) {
-                val (saved, loaded) = pathDeferred.await()
-                Triple(saved, null, loaded)
-            } else {
-                val first = learning.getLanguages().getOrNull()?.firstOrNull()
-                val firstCode = first?.code
-                Triple(firstCode, first?.name, firstCode?.let { learning.getPath(it).getOrNull() })
-            }
+            val active = learning.resolveActiveLanguage().getOrNull()
+            val path = active?.let { learning.getPath(it.code).getOrNull() }
             val resolvedName = path?.languageName?.ifBlank { null }
-                ?: fallbackName
-                ?: code.orEmpty()
+                ?: active?.name?.ifBlank { null }
+                ?: active?.code.orEmpty()
 
             user.await().fold(
                 onSuccess = { u ->
-                    val today = LocalDate.now(ZoneOffset.UTC)
-                    val lastStreak = u.stats.lastStreakDate ?: today.takeIf { u.stats.currentStreak > 0 }
-                    val week = StreakWeek.of(today, u.stats.currentStreak, lastStreak).orEmpty()
                     UiState.Success(
                         ProfileData(
                             user = u,
                             storiesDone = storyList.await().getOrNull()?.count { it.isCompleted },
-                            languageCode = code.orEmpty(),
+                            languageCode = active?.code.orEmpty(),
                             languageName = resolvedName,
                             unit = path?.currentUnit(),
-                            week = week,
+                            week = streakWeekFor(u),
                         ),
                     )
                 },

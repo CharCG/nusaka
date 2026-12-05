@@ -14,6 +14,7 @@ import com.nusaka.app.core.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -36,22 +37,24 @@ class HomeViewModel @Inject constructor(
     var state by mutableStateOf<UiState<HomeData>>(UiState.Loading); private set
     var languages by mutableStateOf<List<Language>>(emptyList()); private set
 
+    init {
+        viewModelScope.launch {
+            users.user.filterNotNull().collect { u ->
+                (state as? UiState.Success)?.let { state = UiState.Success(it.data.copy(user = u)) }
+            }
+        }
+    }
+
     fun load() = viewModelScope.launch {
         if (state !is UiState.Success) state = UiState.Loading
         state = coroutineScope {
-            val langsDeferred = async { learning.getLanguages() }
-            val savedCode = prefs.current().languageCode
-            val langsRes = if (savedCode == null) langsDeferred.await() else null
-            val resolvedFromList = langsRes?.getOrNull()
-            if (resolvedFromList != null) languages = resolvedFromList
-            val code = savedCode ?: resolvedFromList?.firstOrNull()?.code
-            if (code == null) {
-                return@coroutineScope UiState.Error(langsRes?.exceptionOrNull()?.message ?: "Daftar bahasa belum tersedia")
-            }
+            val active = learning.resolveActiveLanguage()
+            learning.getLanguages().onSuccess { languages = it }
+            val code = active.getOrNull()?.code
+                ?: return@coroutineScope UiState.Error(active.exceptionOrNull()?.message ?: "Daftar bahasa belum tersedia")
 
             val user = async { users.getProfile() }
             val path = async { learning.getPath(code) }
-            if (savedCode != null) langsDeferred.await().onSuccess { languages = it }
             runCatching {
                 val p = path.await().getOrThrow()
                 val items = buildPath(p)

@@ -20,6 +20,7 @@ import com.nusaka.app.core.system.ReminderScheduler
 import com.nusaka.app.feature.profile.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,7 +33,7 @@ class SettingsViewModel @Inject constructor(
     private val auth: AuthRepository,
     private val reminders: ReminderScheduler,
 ) : ViewModel() {
-    var user by mutableStateOf<User?>(null); private set
+    var user by mutableStateOf(users.user.value); private set
     var languages by mutableStateOf<List<Language>>(emptyList()); private set
     var loadError by mutableStateOf<String?>(null); private set
 
@@ -46,7 +47,12 @@ class SettingsViewModel @Inject constructor(
 
     var sendingOtp by mutableStateOf(false); private set
 
-    init { load() }
+    init {
+        viewModelScope.launch {
+            users.user.filterNotNull().collect { user = it }
+        }
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         loadError = null
