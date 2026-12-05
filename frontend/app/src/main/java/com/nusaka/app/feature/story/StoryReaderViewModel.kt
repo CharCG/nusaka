@@ -8,10 +8,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.nusaka.app.core.model.NoConnectionException
 import com.nusaka.app.core.system.SpeechPlayer
 import com.nusaka.app.core.ui.common.UiState
 import com.nusaka.app.feature.profile.UserRepository
+import com.nusaka.app.navigation.AppRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,9 +32,10 @@ class StoryReaderViewModel @Inject constructor(
     private val speech: SpeechPlayer,
     private val users: UserRepository,
 ) : ViewModel() {
-    private val storyId: String = checkNotNull(savedStateHandle["storyId"])
-    private val pageArg: Int = savedStateHandle["page"] ?: -1
-    private val autoFinish: Boolean = savedStateHandle["finish"] ?: false
+    private val args = savedStateHandle.toRoute<AppRoute.Story>()
+    private val storyId: String = args.storyId
+    private val pageArg: Int = args.page
+    private val autoFinish: Boolean = args.finish
 
     var state by mutableStateOf<UiState<StoryContent>>(UiState.Loading); private set
     var startPage by mutableIntStateOf(0); private set

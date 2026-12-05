@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.nusaka.app.core.model.InsufficientEnergyException
 import com.nusaka.app.core.model.StreakWeek
 import com.nusaka.app.core.model.WeekDay
@@ -16,6 +17,7 @@ import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.feature.shop.ShopItem
 import com.nusaka.app.feature.shop.ShopItemType
 import com.nusaka.app.feature.shop.ShopRepository
+import com.nusaka.app.navigation.AppRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -44,7 +46,7 @@ class LessonViewModel @Inject constructor(
     private val shop: ShopRepository,
     private val speech: SpeechPlayer,
 ) : ViewModel() {
-    private val lessonId: String = checkNotNull(savedStateHandle["lessonId"])
+    private val lessonId: String = savedStateHandle.toRoute<AppRoute.Lesson>().lessonId
 
     var phase by mutableStateOf(LessonPhase.Loading); private set
     var error by mutableStateOf<String?>(null); private set

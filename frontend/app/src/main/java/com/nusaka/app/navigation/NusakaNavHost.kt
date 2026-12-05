@@ -1,29 +1,27 @@
 package com.nusaka.app.navigation
 
-import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.*
-import androidx.navigation.navArgument
-import com.nusaka.app.core.model.PasswordResetChallenge
 import com.nusaka.app.core.ui.common.NavItem
 import com.nusaka.app.core.ui.common.NusakaBottomNav
 import com.nusaka.app.core.ui.common.NusakaIcon
 import com.nusaka.app.core.ui.common.NusakaIcons
+import com.nusaka.app.core.ui.theme.NusakaColors
 import com.nusaka.app.feature.auth.ForgotPasswordScreen
 import com.nusaka.app.feature.auth.LoginScreen
 import com.nusaka.app.feature.auth.RegisterScreen
 import com.nusaka.app.feature.auth.ResetPasswordScreen
 import com.nusaka.app.feature.auth.VerifyResetOtpScreen
-import com.nusaka.app.feature.learning.HomeScreen
 import com.nusaka.app.feature.leaderboard.LeaderboardScreen
+import com.nusaka.app.feature.learning.HomeScreen
 import com.nusaka.app.feature.learning.LessonScreen
 import com.nusaka.app.feature.mission.MissionScreen
 import com.nusaka.app.feature.onboarding.OnboardingScreen
@@ -31,37 +29,9 @@ import com.nusaka.app.feature.onboarding.SetupScreen
 import com.nusaka.app.feature.profile.ProfileScreen
 import com.nusaka.app.feature.profile.SettingsScreen
 import com.nusaka.app.feature.shop.ShopScreen
-import com.nusaka.app.navigation.SplashScreen
 import com.nusaka.app.feature.story.StoryDownloadsScreen
 import com.nusaka.app.feature.story.StoryListScreen
 import com.nusaka.app.feature.story.StoryReaderScreen
-import com.nusaka.app.core.ui.theme.NusakaColors
-import kotlinx.coroutines.flow.*
-
-object Routes {
-    const val SPLASH = "splash"
-    const val ONBOARDING = "onboarding"
-    const val SETUP = "setup"
-    const val LOGIN = "login"
-    const val REGISTER = "register"
-    const val FORGOT = "forgot-password"
-    const val VERIFY_RESET_OTP = "verify-reset-otp/{email}?cooldown={cooldown}&expires={expires}"
-    const val RESET = "reset-password/{token}"
-    fun verifyResetOtp(
-        email: String,
-        cooldown: Int = PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS,
-        expires: Int = PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES,
-    ) = "verify-reset-otp/${Uri.encode(email)}?cooldown=$cooldown&expires=$expires"
-    fun resetPassword(token: String) = "reset-password/" + Uri.encode(token)
-    const val MAIN = "main"
-    const val LESSON = "lesson/{lessonId}"
-    const val STORY = "story/{storyId}?page={page}&finish={finish}"
-    const val STORY_DOWNLOADS = "stories/downloads"
-    const val SHOP = "shop"
-    const val SETTINGS = "settings"
-    fun lesson(id: String) = "lesson/$id"
-    fun story(id: String, page: Int = -1, finish: Boolean = false) = "story/$id?page=$page&finish=$finish"
-}
 
 enum class Tab(val route: String, val label: String, val icon: NusakaIcon, val activeIcon: NusakaIcon) {
     HOME("tab_home", "Beranda", NusakaIcons.NavHome, NusakaIcons.NavHomeActive),
@@ -71,7 +41,18 @@ enum class Tab(val route: String, val label: String, val icon: NusakaIcon, val a
     PROFILE("tab_profile", "Profil", NusakaIcons.NavProfile, NusakaIcons.NavProfileActive),
 }
 
-private fun NavHostController.goClearing(route: String) = navigate(route) {
+private val PublicRoutes = listOf(
+    AppRoute.Splash::class,
+    AppRoute.Login::class,
+    AppRoute.Register::class,
+    AppRoute.Onboarding::class,
+    AppRoute.Setup::class,
+    AppRoute.ForgotPassword::class,
+    AppRoute.VerifyResetOtp::class,
+    AppRoute.ResetPassword::class,
+)
+
+private fun NavHostController.goClearing(route: AppRoute) = navigate(route) {
     popUpTo(graph.id) { inclusive = true }
 }
 
@@ -82,133 +63,107 @@ fun NusakaNavHost(app: AppViewModel = hiltViewModel()) {
     val nav = rememberNavController()
 
     LaunchedEffect(loggedIn) {
-        val current = nav.currentDestination?.route
-        if (loggedIn == false && current != null && current !in listOf(
-            Routes.SPLASH,
-            Routes.LOGIN,
-            Routes.REGISTER,
-            Routes.ONBOARDING,
-            Routes.SETUP,
-            Routes.FORGOT,
-            Routes.VERIFY_RESET_OTP,
-            Routes.RESET,
-        )) {
-            nav.goClearing(Routes.LOGIN)
+        val dest = nav.currentDestination
+        if (loggedIn == false && dest != null && PublicRoutes.none { dest.hasRoute(it) }) {
+            nav.goClearing(AppRoute.Login)
         }
     }
 
     NavHost(
         nav,
-        startDestination = Routes.SPLASH,
+        startDestination = AppRoute.Splash,
         enterTransition = NavMotion.enter,
         exitTransition = NavMotion.exit,
         popEnterTransition = NavMotion.popEnter,
         popExitTransition = NavMotion.popExit,
     ) {
-        composable(Routes.SPLASH) {
+        composable<AppRoute.Splash> {
             var splashDone by remember { mutableStateOf(false) }
             LaunchedEffect(start, splashDone) {
                 val target = start ?: return@LaunchedEffect
                 if (!splashDone) return@LaunchedEffect
-                nav.navigate(target) { popUpTo(Routes.SPLASH) { inclusive = true } }
+                nav.navigate(target) { popUpTo<AppRoute.Splash> { inclusive = true } }
             }
             SplashScreen(onFinished = { splashDone = true })
         }
-        composable(Routes.ONBOARDING) {
+        composable<AppRoute.Onboarding> {
             OnboardingScreen(
-                onStart = { nav.navigate(Routes.SETUP) },
-                onLogin = { app.finishOnboarding(); nav.navigate(Routes.LOGIN) },
+                onStart = { nav.navigate(AppRoute.Setup) },
+                onLogin = { app.finishOnboarding(); nav.navigate(AppRoute.Login) },
             )
         }
-        composable(Routes.SETUP) {
+        composable<AppRoute.Setup> {
             SetupScreen(
                 onExit = { nav.popBackStack(); Unit },
-                onFinished = { nav.navigate(Routes.REGISTER) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
+                onFinished = { nav.navigate(AppRoute.Register) { popUpTo<AppRoute.Onboarding> { inclusive = true } } },
             )
         }
-        composable(Routes.LOGIN) {
+        composable<AppRoute.Login> {
             LoginScreen(
-                onLoggedIn = { nav.goClearing(Routes.MAIN) },
-                onGoRegister = { nav.navigate(Routes.REGISTER) { popUpTo(Routes.LOGIN) { inclusive = true } } },
-                onForgotPassword = { nav.navigate(Routes.FORGOT) },
+                onLoggedIn = { nav.goClearing(AppRoute.Main) },
+                onGoRegister = { nav.navigate(AppRoute.Register) { popUpTo<AppRoute.Login> { inclusive = true } } },
+                onForgotPassword = { nav.navigate(AppRoute.ForgotPassword) },
                 onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack(); Unit }) else null,
             )
         }
-        composable(Routes.FORGOT) {
+        composable<AppRoute.ForgotPassword> {
             ForgotPasswordScreen(
                 onBack = { nav.popBackStack(); Unit },
                 onSent = { email, challenge ->
-                    nav.navigate(Routes.verifyResetOtp(email, challenge.cooldownSeconds, challenge.expiresInMinutes))
+                    nav.navigate(AppRoute.VerifyResetOtp(email, challenge.cooldownSeconds, challenge.expiresInMinutes))
                 },
             )
         }
-        composable(
-            Routes.VERIFY_RESET_OTP,
-            arguments = listOf(
-                navArgument("email") { type = NavType.StringType },
-                navArgument("cooldown") { type = NavType.IntType; defaultValue = PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS },
-                navArgument("expires") { type = NavType.IntType; defaultValue = PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES },
-            ),
-        ) {
+        composable<AppRoute.VerifyResetOtp> {
             VerifyResetOtpScreen(
                 onBack = { nav.popBackStack(); Unit },
                 onVerified = { token ->
-                    nav.navigate(Routes.resetPassword(token)) {
-                        popUpTo(Routes.VERIFY_RESET_OTP) { inclusive = true }
+                    nav.navigate(AppRoute.ResetPassword(token)) {
+                        popUpTo<AppRoute.VerifyResetOtp> { inclusive = true }
                     }
                 },
             )
         }
-        composable(
-            Routes.RESET,
-            arguments = listOf(navArgument("token") { type = NavType.StringType }),
-        ) {
+        composable<AppRoute.ResetPassword> {
             ResetPasswordScreen(
-                onDone = { nav.goClearing(Routes.LOGIN) },
-                onRequestNewCode = { nav.navigate(Routes.FORGOT) { popUpTo(Routes.RESET) { inclusive = true } } },
+                onDone = { nav.goClearing(AppRoute.Login) },
+                onRequestNewCode = { nav.navigate(AppRoute.ForgotPassword) { popUpTo<AppRoute.ResetPassword> { inclusive = true } } },
             )
         }
-        composable(Routes.REGISTER) {
+        composable<AppRoute.Register> {
             RegisterScreen(
-                onRegistered = { nav.goClearing(Routes.MAIN) },
-                onGoLogin = { nav.navigate(Routes.LOGIN) { popUpTo(Routes.REGISTER) { inclusive = true } } },
+                onRegistered = { nav.goClearing(AppRoute.Main) },
+                onGoLogin = { nav.navigate(AppRoute.Login) { popUpTo<AppRoute.Register> { inclusive = true } } },
                 onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack(); Unit }) else null,
             )
         }
-        composable(Routes.MAIN) {
+        composable<AppRoute.Main> {
             MainScreen(
-                onOpenLesson = { nav.navigate(Routes.lesson(it)) },
-                onOpenStory = { nav.navigate(Routes.story(it)) },
-                onOpenStoryDownloads = { nav.navigate(Routes.STORY_DOWNLOADS) },
-                onOpenShop = { nav.navigate(Routes.SHOP) },
-                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenLesson = { nav.navigate(AppRoute.Lesson(it)) },
+                onOpenStory = { nav.navigate(AppRoute.Story(it)) },
+                onOpenStoryDownloads = { nav.navigate(AppRoute.StoryDownloads) },
+                onOpenShop = { nav.navigate(AppRoute.Shop) },
+                onOpenSettings = { nav.navigate(AppRoute.Settings) },
             )
         }
-        composable(Routes.LESSON, arguments = listOf(navArgument("lessonId") { type = NavType.StringType })) {
+        composable<AppRoute.Lesson> {
             LessonScreen(
                 onClose = { nav.popBackStack() },
-                onOpenShop = { nav.navigate(Routes.SHOP) { popUpTo(Routes.LESSON) { inclusive = true } } },
+                onOpenShop = { nav.navigate(AppRoute.Shop) { popUpTo<AppRoute.Lesson> { inclusive = true } } },
             )
         }
-        composable(
-            Routes.STORY,
-            arguments = listOf(
-                navArgument("storyId") { type = NavType.StringType },
-                navArgument("page") { type = NavType.IntType; defaultValue = -1 },
-                navArgument("finish") { type = NavType.BoolType; defaultValue = false },
-            ),
-        ) {
+        composable<AppRoute.Story> {
             StoryReaderScreen(onBack = { nav.popBackStack() })
         }
-        composable(Routes.STORY_DOWNLOADS) {
-            StoryDownloadsScreen(onBack = { nav.popBackStack() }, onRead = { nav.navigate(Routes.story(it)) })
+        composable<AppRoute.StoryDownloads> {
+            StoryDownloadsScreen(onBack = { nav.popBackStack() }, onRead = { nav.navigate(AppRoute.Story(it)) })
         }
-        composable(Routes.SHOP) { ShopScreen(onBack = { nav.popBackStack() }) }
-        composable(Routes.SETTINGS) {
+        composable<AppRoute.Shop> { ShopScreen(onBack = { nav.popBackStack() }) }
+        composable<AppRoute.Settings> {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
                 onOpenResetOtp = { email, challenge ->
-                    nav.navigate(Routes.verifyResetOtp(email, challenge.cooldownSeconds, challenge.expiresInMinutes))
+                    nav.navigate(AppRoute.VerifyResetOtp(email, challenge.cooldownSeconds, challenge.expiresInMinutes))
                 },
             )
         }

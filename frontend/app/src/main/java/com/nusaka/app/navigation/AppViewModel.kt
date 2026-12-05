@@ -20,11 +20,11 @@ class AppViewModel @Inject constructor(
 ) : ViewModel() {
     val isLoggedIn: StateFlow<Boolean?> = auth.isLoggedIn.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val startDestination: StateFlow<String?> = combine(prefs.onboardingDone, auth.isLoggedIn) { onboarded, loggedIn ->
+    val startDestination: StateFlow<AppRoute?> = combine(prefs.onboardingDone, auth.isLoggedIn) { onboarded, loggedIn ->
         when {
-            loggedIn -> Routes.MAIN
-            onboarded -> Routes.LOGIN
-            else -> Routes.ONBOARDING
+            loggedIn -> AppRoute.Main
+            onboarded -> AppRoute.Login
+            else -> AppRoute.Onboarding
         }
     }.take(1).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

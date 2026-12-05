@@ -6,10 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.nusaka.app.core.model.AuthException
 import com.nusaka.app.core.model.AuthField
 import com.nusaka.app.core.model.AuthRules
 import com.nusaka.app.feature.auth.AuthRepository
+import com.nusaka.app.navigation.AppRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,7 +34,7 @@ class ResetPasswordViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val auth: AuthRepository,
 ) : ViewModel() {
-    private val token: String = savedStateHandle.get<String>("token").orEmpty()
+    private val token: String = savedStateHandle.toRoute<AppRoute.ResetPassword>().token
     var state by mutableStateOf(ResetState(step = if (token.isBlank()) ResetStep.TokenExpired else ResetStep.Form)); private set
 
     fun onPassword(v: String) { state = state.copy(password = v, passwordError = null, formError = null) }

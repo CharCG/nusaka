@@ -14,38 +14,38 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 
 internal object NavMotion {
     private const val DURATION = 300
     private const val SLIDE = 6
 
-    private val NavBackStackEntry.route get() = destination.route.orEmpty()
-    private fun isLesson(route: String) = route.startsWith("lesson/")
-    private fun isSplash(route: String) = route == Routes.SPLASH
+    private fun NavBackStackEntry.isLesson() = destination.hasRoute<AppRoute.Lesson>()
+    private fun NavBackStackEntry.isSplash() = destination.hasRoute<AppRoute.Splash>()
 
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         when {
-            isSplash(initialState.route) -> fadeIn(tween(300, delayMillis = 150))
-            isLesson(targetState.route) -> slideInVertically(tween(DURATION, easing = LinearOutSlowInEasing)) { it / 4 } + fadeIn(tween(DURATION))
+            initialState.isSplash() -> fadeIn(tween(300, delayMillis = 150))
+            targetState.isLesson() -> slideInVertically(tween(DURATION, easing = LinearOutSlowInEasing)) { it / 4 } + fadeIn(tween(DURATION))
             else -> slideInHorizontally(tween(DURATION, easing = FastOutSlowInEasing)) { it / SLIDE } + fadeIn(tween(DURATION))
         }
     }
 
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         when {
-            isSplash(initialState.route) -> fadeOut(tween(150))
-            isLesson(targetState.route) -> fadeOut(tween(DURATION / 2))
+            initialState.isSplash() -> fadeOut(tween(150))
+            targetState.isLesson() -> fadeOut(tween(DURATION / 2))
             else -> slideOutHorizontally(tween(DURATION, easing = FastOutSlowInEasing)) { -it / SLIDE } + fadeOut(tween(DURATION / 2))
         }
     }
 
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        if (isLesson(initialState.route)) fadeIn(tween(DURATION))
+        if (initialState.isLesson()) fadeIn(tween(DURATION))
         else slideInHorizontally(tween(DURATION, easing = FastOutSlowInEasing)) { -it / SLIDE } + fadeIn(tween(DURATION))
     }
 
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        if (isLesson(initialState.route)) slideOutVertically(tween(DURATION, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(DURATION / 2))
+        if (initialState.isLesson()) slideOutVertically(tween(DURATION, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(DURATION / 2))
         else slideOutHorizontally(tween(DURATION, easing = FastOutSlowInEasing)) { it / SLIDE } + fadeOut(tween(DURATION / 2))
     }
 

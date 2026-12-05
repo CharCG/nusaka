@@ -7,11 +7,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.nusaka.app.core.model.AuthException
 import com.nusaka.app.core.model.AuthField
 import com.nusaka.app.core.model.AuthRules
 import com.nusaka.app.core.model.PasswordResetChallenge
 import com.nusaka.app.feature.auth.AuthRepository
+import com.nusaka.app.navigation.AppRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,11 +34,10 @@ class VerifyResetOtpViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val auth: AuthRepository,
 ) : ViewModel() {
-    val email: String = savedStateHandle.get<String>("email").orEmpty()
-    private val initialCooldown: Int = savedStateHandle.get<Int>("cooldown") ?: PasswordResetChallenge.DEFAULT_COOLDOWN_SECONDS
-    var expiresInMinutes by mutableIntStateOf(
-        savedStateHandle.get<Int>("expires") ?: PasswordResetChallenge.DEFAULT_EXPIRES_MINUTES,
-    ); private set
+    private val args = savedStateHandle.toRoute<AppRoute.VerifyResetOtp>()
+    val email: String = args.email
+    private val initialCooldown: Int = args.cooldown
+    var expiresInMinutes by mutableIntStateOf(args.expires); private set
     var secondsLeft by mutableIntStateOf(initialCooldown); private set
     var state by mutableStateOf(VerifyOtpState()); private set
     private var timer: Job? = null
