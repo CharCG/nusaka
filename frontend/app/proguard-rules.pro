@@ -1,17 +1,11 @@
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Retrofit API service
--keep interface com.nusaka.app.data.remote.ApiService { *; }
+-keep interface com.nusaka.app.feature.**.*Api { *; }
 
-# Kotlinx Serialization models
--keep,includedescriptorclasses class com.nusaka.app.data.remote.dto.** { *; }
--keep,includedescriptorclasses class com.nusaka.app.data.local.** { *; }
--keepclassmembers class com.nusaka.app.data.remote.dto.**$Companion {
-    kotlinx.serialization.KSerializer serializer();
-}
--keepclassmembers class com.nusaka.app.data.local.**$Companion {
+-keep,includedescriptorclasses @kotlinx.serialization.Serializable class com.nusaka.app.** { *; }
+-keep class com.nusaka.app.**$$serializer { *; }
+-keepclassmembers class com.nusaka.app.**$Companion {
     kotlinx.serialization.KSerializer serializer();
 }
 
-# WorkManager worker instantiated via reflection
 -keep class com.nusaka.app.worker.StreakReminderWorker { *; }

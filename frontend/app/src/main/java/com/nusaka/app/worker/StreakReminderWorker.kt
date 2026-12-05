@@ -18,9 +18,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.nusaka.app.MainActivity
-import com.nusaka.app.data.local.LearningPreferencesStore
-import com.nusaka.app.domain.model.DailyGoal
-import com.nusaka.app.domain.repository.ReminderScheduler
+import com.nusaka.app.core.storage.DailyGoal
+import com.nusaka.app.core.storage.LearningPreferencesStore
+import com.nusaka.app.core.system.ReminderScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
