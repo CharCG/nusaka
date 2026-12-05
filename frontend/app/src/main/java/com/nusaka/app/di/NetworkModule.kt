@@ -1,6 +1,8 @@
-package com.nusaka.app.core.network
+package com.nusaka.app.di
 
 import com.nusaka.app.BuildConfig
+import com.nusaka.app.core.network.AuthInterceptor
+import com.nusaka.app.core.network.TokenAuthenticator
 import com.nusaka.app.feature.auth.AuthApi
 import com.nusaka.app.feature.leaderboard.LeaderboardApi
 import com.nusaka.app.feature.learning.LearningApi

@@ -12,12 +12,10 @@ import com.nusaka.app.core.storage.DailyGoal
 import com.nusaka.app.core.model.Language
 import com.nusaka.app.core.storage.LearningPreferences
 import com.nusaka.app.core.model.PasswordResetChallenge
-import com.nusaka.app.feature.profile.User
 import com.nusaka.app.feature.auth.AuthRepository
 import com.nusaka.app.feature.learning.LearningRepository
 import com.nusaka.app.core.storage.PreferencesRepository
 import com.nusaka.app.core.system.ReminderScheduler
-import com.nusaka.app.feature.profile.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterNotNull

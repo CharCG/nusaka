@@ -24,7 +24,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.nusaka.app.feature.story.DownloadedStory
 import com.nusaka.app.core.ui.common.*
 import com.nusaka.app.core.ui.theme.NusakaColors as C
 import com.nusaka.app.core.ui.theme.NusakaDimens as D

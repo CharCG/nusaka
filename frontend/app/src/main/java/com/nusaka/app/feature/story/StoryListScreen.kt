@@ -32,7 +32,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.nusaka.app.feature.story.Story
 import com.nusaka.app.core.ui.common.*
 import com.nusaka.app.core.ui.common.NusakaProgressBar
 import com.nusaka.app.core.ui.theme.NusakaColors as C

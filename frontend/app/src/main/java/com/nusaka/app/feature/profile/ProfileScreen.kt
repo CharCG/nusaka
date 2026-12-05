@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.nusaka.app.core.model.WeekDay
-import com.nusaka.app.feature.profile.Achievement
 import com.nusaka.app.core.ui.common.*
 import com.nusaka.app.core.ui.theme.NusakaColors as C
 import com.nusaka.app.core.ui.theme.NusakaDimens as D

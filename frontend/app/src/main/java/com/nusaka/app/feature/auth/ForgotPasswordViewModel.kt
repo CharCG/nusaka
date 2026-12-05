@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.nusaka.app.core.model.AuthField
 import com.nusaka.app.core.model.AuthRules
 import com.nusaka.app.core.model.PasswordResetChallenge
-import com.nusaka.app.feature.auth.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject

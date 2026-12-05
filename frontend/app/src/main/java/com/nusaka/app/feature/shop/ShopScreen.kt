@@ -33,8 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.nusaka.app.feature.shop.ShopItem
-import com.nusaka.app.feature.shop.ShopItemType
 import com.nusaka.app.core.ui.common.ButtonSize
 import com.nusaka.app.core.ui.common.NIcon
 import com.nusaka.app.core.ui.common.NusakaButton

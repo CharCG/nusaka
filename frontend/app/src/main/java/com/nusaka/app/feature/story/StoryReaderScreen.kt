@@ -52,9 +52,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.nusaka.app.feature.story.StoryCompletion
-import com.nusaka.app.feature.story.StoryContent
-import com.nusaka.app.feature.story.StoryPage
 import com.nusaka.app.core.ui.common.*
 import com.nusaka.app.core.ui.theme.NusakaColors as C
 import com.nusaka.app.core.ui.theme.NusakaDimens as D

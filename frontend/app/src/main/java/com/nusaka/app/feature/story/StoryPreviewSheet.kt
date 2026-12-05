@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.nusaka.app.feature.story.Story
 import com.nusaka.app.core.ui.common.*
 import com.nusaka.app.core.ui.common.NusakaProgressBar
 import com.nusaka.app.core.ui.theme.NusakaColors as C

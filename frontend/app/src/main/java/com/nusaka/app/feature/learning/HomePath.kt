@@ -1,8 +1,5 @@
 package com.nusaka.app.feature.learning
 
-import com.nusaka.app.feature.learning.LearningPath
-import com.nusaka.app.feature.learning.LessonSummary
-import com.nusaka.app.feature.learning.PathUnit
 
 data class UnitInfo(val index: Int, val order: Int, val title: String, val done: Int, val total: Int, val isOpen: Boolean) {
     val isComplete get() = total > 0 && done == total

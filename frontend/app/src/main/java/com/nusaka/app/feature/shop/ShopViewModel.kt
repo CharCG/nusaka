@@ -5,9 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nusaka.app.feature.shop.ShopItem
 import com.nusaka.app.feature.profile.User
-import com.nusaka.app.feature.shop.ShopRepository
 import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.core.ui.common.UiState
 import com.nusaka.app.core.ui.common.toUiState

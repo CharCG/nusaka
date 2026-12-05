@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nusaka.app.core.model.Language
 import com.nusaka.app.feature.profile.User
-import com.nusaka.app.feature.learning.LearningRepository
 import com.nusaka.app.core.storage.PreferencesRepository
 import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.core.ui.common.UiState

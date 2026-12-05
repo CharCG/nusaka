@@ -39,8 +39,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.nusaka.app.feature.mission.Quest
-import com.nusaka.app.feature.mission.QuestPeriod
 import com.nusaka.app.core.ui.common.ButtonSize
 import com.nusaka.app.core.ui.common.ButtonStyle
 import com.nusaka.app.core.ui.common.DepthSurface

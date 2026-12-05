@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.nusaka.app.feature.leaderboard.LeaderboardEntry
 import com.nusaka.app.core.ui.common.ButtonStyle
 import com.nusaka.app.core.ui.common.DepthSurface
 import com.nusaka.app.core.ui.common.GaruReading

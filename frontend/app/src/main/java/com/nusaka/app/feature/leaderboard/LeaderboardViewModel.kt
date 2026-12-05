@@ -5,8 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nusaka.app.feature.leaderboard.LeaderboardEntry
-import com.nusaka.app.feature.leaderboard.LeaderboardRepository
 import com.nusaka.app.core.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async

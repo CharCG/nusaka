@@ -6,9 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nusaka.app.core.model.NoConnectionException
-import com.nusaka.app.feature.story.Story
 import com.nusaka.app.core.model.UserStats
-import com.nusaka.app.feature.story.StoryRepository
 import com.nusaka.app.feature.profile.UserRepository
 import com.nusaka.app.core.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel

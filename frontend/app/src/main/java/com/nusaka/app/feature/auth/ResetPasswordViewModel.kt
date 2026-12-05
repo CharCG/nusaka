@@ -10,7 +10,6 @@ import androidx.navigation.toRoute
 import com.nusaka.app.core.model.AuthException
 import com.nusaka.app.core.model.AuthField
 import com.nusaka.app.core.model.AuthRules
-import com.nusaka.app.feature.auth.AuthRepository
 import com.nusaka.app.navigation.AppRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
